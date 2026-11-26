@@ -10,7 +10,7 @@ Aplicação web desenvolvida em Python com Flask, SQLAlchemy, SQLite e MySQL.
 - Flask-SQLAlchemy;
 - SQLAlchemy;
 - MySQL;
-- Bootstrap/SB Admin 2, CSS e JavaScript.
+- CSS e JavaScript.
 
 ## Pré-requisitos
 
