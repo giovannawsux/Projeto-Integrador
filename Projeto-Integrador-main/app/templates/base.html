@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}Entrelinhas | Sequências Textuais{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  {% block estilos %}{% endblock %}
+</head>
+<body>
+  {% block faixa_superior %}
+  <div class="site-top-line"></div>
+  {% endblock %}
+
+  {% block cabecalho %}
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="Entrelinhas — início">
+      <div class="brand-mark">En</div>
+      <div>
+        <div class="brand-name">Entrelinhas</div>
+        <span class="brand-sub">Projeto Integrador de Língua Portuguesa e Literatura III &amp; Programação para Internet</span>
+      </div>
+    </a>
+    <div class="header-note">IFRN · INFO3M<br>Leitura, escrita e análise de sequências textuais.</div>
+  </header>
+  {% endblock %}
+
+  {% block pagina %}
+  <main class="site-main">
+    {% block conteudo %}{% endblock %}
+  </main>
+  {% endblock %}
+
+  {% block rodape %}
+  <footer class="site-footer">
+    <div><strong>Entrelinhas</strong> <span class="footer-mark">·</span> Projeto Integrador do Curso Técnico de Informática do IFRN</div>
+    <div>INFO3M · Orientação: Prof.ª Jucely Regis</div>
+  </footer>
+  {% endblock %}
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
