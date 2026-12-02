@@ -12,16 +12,27 @@ class AuthenticationService():
 
 
     def login_suap(dados):
-        username = str(dados.get('matricula') or dados.get('username') or dados.get('email'))
+        username = str(dados.get('username') or dados.get('matricula') or dados.get('email'))
+        matricula = str(dados.get('matricula'))
         email = dados.get('email') or f'{username}@suap.local'
+        vinculo = str(dados.get('tipo_vinculo') or '').lower()
+        tipo = 'professor' if 'servidor' in vinculo or 'professor' in vinculo else 'aluno'
+
         user = Usuario.query.filter(
             (Usuario.username == username) | (Usuario.email == email)
         ).first()
 
         if not user:
-            user = Usuario(username=username, email=email)
+            user = Usuario(
+                username=username, 
+                email=email, 
+                matricula=matricula, 
+                tipo=tipo
+            )
             db.session.add(user)
             db.session.commit()
 
         login_user(user)
         return user
+
+    # olhar estrutura json pra ver onde identifica quem é aluno ou servidor

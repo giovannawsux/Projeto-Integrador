@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block titulo %}{{ artigo.titulo }} | Entrelinhas{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/aluno.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/conteudo.css') }}">{% endblock %}
+{% block faixa_superior %}{% endblock %}{% block cabecalho %}{% endblock %}{% block rodape %}{% endblock %}
+{% block pagina %}<main class="content-page"><div class="content-wrap"><nav class="content-nav"><a class="content-back" href="{{ url_for('aluno') }}">← Voltar à área do aluno</a><span class="content-eyebrow">{{ artigo.modulo.nome if artigo.modulo else 'Artigo' }}</span></nav><article class="content-panel"><span class="content-section-number">ARTIGO · {{ artigo.professor.username }}</span><h1>{{ artigo.titulo }}</h1><div class="article-body">{{ artigo.conteudo|safe }}</div><p><small>Publicado por {{ artigo.professor.username }}</small></p></article></div></main>{% endblock %}

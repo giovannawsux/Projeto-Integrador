@@ -1,296 +1,38 @@
 {% extends "base.html" %}
-
-{% block titulo %}Painel do Professor | Entrelinhas{% endblock %}
-
-{% block estilos %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/professor.css') }}">
-{% endblock %}
-
-{% block faixa_superior %}{% endblock %}
-{% block cabecalho %}{% endblock %}
-{% block rodape %}{% endblock %}
-
+{% block titulo %}Área do professor | Entrelinhas{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/aluno.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/professor.css') }}"><link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">{% endblock %}
+{% block faixa_superior %}{% endblock %}{% block cabecalho %}{% endblock %}{% block rodape %}{% endblock %}
 {% block pagina %}
-<div class="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-icon">En</div>
-      <div><div class="brand-name">Entrelinhas</div><span class="brand-sub">Área do professor</span></div>
-    </div>
-    <div class="menu-label">Menu principal</div>
-    <nav class="nav" aria-label="Menu do professor">
-      <button class="active" data-view="overview"><span class="nav-icon">▦</span> Visão geral</button>
-      <button data-view="create"><span class="nav-icon">＋</span> Criar atividade</button>
-      <button data-view="activities"><span class="nav-icon">▤</span> Editar atividades</button>
-      <button data-view="performance"><span class="nav-icon">▥</span> Desempenho das questões</button>
-    </nav>
-    <div class="sidebar-spacer"></div>
-    <div class="profile">
-      <div class="avatar">JR</div>
-      <div><div class="profile-name">Prof.ª Juceli Regis</div><div class="profile-role">Professora · IFRN</div></div>
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <div style="display:flex;align-items:center;gap:12px">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">☰</button>
-        <div class="breadcrumb">Entrelinhas <span style="color:#a8b6ac"> / </span> <strong id="breadcrumbCurrent">Visão geral</strong></div>
-      </div>
-      <div class="top-actions"><span class="role-pill">● Área do professor</span></div>
-    </header>
-
-    <div class="content">
-      <!-- VISÃO GERAL -->
-      <section class="view active" id="view-overview">
-        <div class="page-heading">
-          <div><h1>Visão geral</h1><p>Acompanhe as atividades e o desempenho dos alunos.</p></div>
-          <button class="btn btn-primary" data-go="create">＋ Criar atividade</button>
-        </div>
-
-        <div class="stats">
-          <article class="stat-card"><div class="stat-top"><span class="stat-label">Atividades criadas</span><span class="stat-icon">▤</span></div><div class="stat-value" id="statActivities">3</div><div class="stat-foot">No seu espaço de ensino</div></article>
-          <article class="stat-card"><div class="stat-top"><span class="stat-label">Respostas registradas</span><span class="stat-icon">✓</span></div><div class="stat-value">248</div><div class="stat-foot"> <strong>Dados demonstrativos</strong> para a interface</div></article>
-          <article class="stat-card"><div class="stat-top"><span class="stat-label">Média de acertos</span><span class="stat-icon">↗</span></div><div class="stat-value">76%</div><div class="stat-foot"> <strong>+5%</strong> em relação à atividade anterior</div></article>
-          <article class="stat-card"><div class="stat-top"><span class="stat-label">Questões para revisar</span><span class="stat-icon red">!</span></div><div class="stat-value">2</div><div class="stat-foot">Mais erros que acertos</div></article>
-        </div>
-
-        <div class="dashboard-grid">
-          <section class="panel">
-            <div class="panel-head"><div><h2 class="panel-title">Desempenho por questão</h2><p class="panel-subtitle">Percentual de respostas corretas e incorretas</p></div><button class="text-link" data-go="performance">Ver detalhes →</button></div>
-            <div class="chart-area">
-              <div class="legend"><span><i class="legend-dot" style="background:#08783e"></i> Acertos</span><span><i class="legend-dot" style="background:#d95b5b"></i> Erros</span></div>
-              <div id="overviewChart">
-                <div class="question-row"><span class="q-label">Q1</span><div class="bar-wrap"><div class="bar-correct" style="width:84%"></div><div class="bar-wrong" style="width:16%"></div></div><div class="q-percent">84%<small>16% erros</small></div></div>
-                <div class="question-row"><span class="q-label">Q2</span><div class="bar-wrap"><div class="bar-correct" style="width:61%"></div><div class="bar-wrong" style="width:39%"></div></div><div class="q-percent">61%<small>39% erros</small></div></div>
-                <div class="question-row"><span class="q-label">Q3</span><div class="bar-wrap"><div class="bar-correct" style="width:77%"></div><div class="bar-wrong" style="width:23%"></div></div><div class="q-percent">77%<small>23% erros</small></div></div>
-                <div class="question-row"><span class="q-label">Q4</span><div class="bar-wrap"><div class="bar-correct" style="width:48%"></div><div class="bar-wrong" style="width:52%"></div></div><div class="q-percent">48%<small>52% erros</small></div></div>
-              </div>
-            </div>
-          </section>
-
-          <section class="panel">
-            <div class="panel-head"><div><h2 class="panel-title">Atividades recentes</h2><p class="panel-subtitle">Acesse ou edite suas atividades</p></div><button class="text-link" data-go="activities">Ver todas →</button></div>
-            <div class="activity-list" id="recentActivities">
-              <div class="activity"><div class="activity-icon">✎</div><div class="activity-info"><div class="activity-name">Narrativa x descrição</div><div class="activity-meta">8 questões · Atualizada recentemente</div></div><span class="status published">Publicada</span></div>
-              <div class="activity"><div class="activity-icon red">▧</div><div class="activity-info"><div class="activity-name">Reconhecendo sequências textuais</div><div class="activity-meta">6 questões · 2º ano</div></div><span class="status published">Publicada</span></div>
-              <div class="activity"><div class="activity-icon">☷</div><div class="activity-info"><div class="activity-name">Produção textual: cena e personagem</div><div class="activity-meta">4 questões · Em preparação</div></div><span class="status draft">Rascunho</span></div>
-            </div>
-          </section>
-        </div>
-
-        <section class="panel table-panel">
-          <div class="panel-head wrap-mobile"><div><h2 class="panel-title">Questões que precisam de atenção</h2><p class="panel-subtitle">Questões com maior percentual de erro</p></div><button class="text-link" data-go="performance">Analisar desempenho →</button></div>
-          <div class="table-scroll"><table><thead><tr><th>Questão</th><th>Atividade</th><th>Acertos</th><th>Erros</th><th>Ação</th></tr></thead>
-            <tbody id="attentionRows">
-              <tr><td><strong>Questão 4</strong></td><td>Narrativa x descrição</td><td><span class="success-text">48%</span><div class="mini-progress"><span style="width:48%"></span></div></td><td class="error-text">52%</td><td><button class="action-link" data-go="performance">Analisar</button></td></tr>
-              <tr><td><strong>Questão 2</strong></td><td>Reconhecendo sequências textuais</td><td><span class="success-text">61%</span><div class="mini-progress"><span style="width:61%"></span></div></td><td class="error-text">39%</td><td><button class="action-link" data-go="performance">Analisar</button></td></tr>
-            </tbody>
-          </table></div>
-        </section>
-      </section>
-
-      <!-- CRIAR ATIVIDADE -->
-      <section class="view" id="view-create">
-        <div class="page-heading"><div><h1>Criar atividade</h1><p>Monte uma atividade sobre sequências textuais para sua turma.</p></div></div>
-        <section class="panel form-panel">
-          <div class="panel-head"><div><h2 class="panel-title">Informações da atividade</h2><p class="panel-subtitle">Preencha os campos para preparar uma nova atividade.</p></div></div>
-          <form class="form-body" id="createForm">
-            <div class="form-grid">
-              <div class="field full"><label for="activityTitle">Título da atividade *</label><input id="activityTitle" required placeholder="Ex.: Identificando sequências narrativas"></div>
-              <div class="field"><label for="activityClass">Turma *</label><input id="activityClass" required value="Info 2N" placeholder="Ex.: Info 2N"></div>
-              <div class="field"><label for="activityStatus">Situação</label><select id="activityStatus"><option value="Rascunho">Salvar como rascunho</option><option value="Publicada">Publicar atividade</option></select></div>
-              <div class="field full"><label for="activityDescription">Orientações para os alunos</label><textarea id="activityDescription" placeholder="Explique o objetivo e como os alunos devem responder..."></textarea><span class="hint">Dica: informe se os alunos devem identificar, comparar ou produzir sequências textuais.</span></div>
-            </div>
-            <div class="question-editor">
-              <h3>Questão 1 · Primeira questão</h3>
-              <div class="form-grid">
-                <div class="field full"><label for="questionText">Enunciado *</label><textarea id="questionText" required placeholder="Digite o enunciado da questão..."></textarea></div>
-                <div class="field"><label for="optionA">Alternativa A *</label><input id="optionA" required placeholder="Texto da alternativa A"></div>
-                <div class="field"><label for="optionB">Alternativa B *</label><input id="optionB" required placeholder="Texto da alternativa B"></div>
-                <div class="field"><label for="optionC">Alternativa C</label><input id="optionC" placeholder="Texto da alternativa C"></div>
-                <div class="field"><label for="correctAnswer">Resposta correta *</label><select id="correctAnswer" required><option value="">Selecione a alternativa</option><option value="A">Alternativa A</option><option value="B">Alternativa B</option><option value="C">Alternativa C</option></select></div>
-              </div>
-            </div>
-            <div class="form-actions"><button type="reset" class="btn btn-light">Limpar campos</button><button type="submit" class="btn btn-primary">Salvar atividade →</button></div>
-          </form>
-        </section>
-      </section>
-
-      <!-- EDITAR ATIVIDADES -->
-      <section class="view" id="view-activities">
-        <div class="page-heading"><div><h1>Editar atividades</h1><p>Consulte suas atividades e altere os dados quando necessário.</p></div><button class="btn btn-primary" data-go="create">＋ Nova atividade</button></div>
-        <section class="panel">
-          <div class="panel-head wrap-mobile"><div><h2 class="panel-title">Minhas atividades</h2><p class="panel-subtitle">Clique em editar para modificar título, turma e situação.</p></div><input class="search" id="activitySearch" placeholder="Buscar atividade..." aria-label="Buscar atividade"></div>
-          <div class="table-scroll"><table><thead><tr><th>Nome da atividade</th><th>Turma</th><th>Questões</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="activitiesTable"></tbody></table></div>
-        </section>
-      </section>
-
-      <!-- DESEMPENHO -->
-      <section class="view" id="view-performance">
-        <div class="page-heading"><div><h1>Desempenho das questões</h1><p>Compare acertos e erros para identificar conteúdos que precisam ser retomados.</p></div><button class="btn btn-light" id="exportCsv">↓ Exportar CSV</button></div>
-        <section class="panel">
-          <div class="panel-head wrap-mobile"><div><h2 class="panel-title">Resultados por questão</h2><p class="panel-subtitle">Percentuais demonstrativos — substitua pelos resultados do banco de dados.</p></div><select class="search" id="performanceFilter" aria-label="Filtrar atividade"><option value="all">Todas as atividades</option><option value="Narrativa x descrição">Narrativa x descrição</option><option value="Reconhecendo sequências textuais">Reconhecendo sequências textuais</option></select></div>
-          <div class="table-scroll"><table><thead><tr><th>Questão</th><th>Atividade</th><th>Respostas</th><th>Acertos</th><th>Erros</th><th>Desempenho</th></tr></thead><tbody id="performanceRows"></tbody></table></div>
-        </section>
-        <div style="margin-top:16px;color:var(--muted);font-size:11px;line-height:1.7">Os dados de desempenho desta versão são ilustrativos. Para calcular percentuais reais, a aplicação deverá registrar as respostas dos alunos e agrupar os resultados por questão.</div>
-      </section>
-    </div>
-  </main>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-{% endblock %}
-
-{% block scripts %}
+<div class="student-page teacher-page"><div class="student-wrap">
+{% if modo_teste %}<div style="padding:12px 16px;margin:12px 0;background:#fff4d6;border:1px solid #e7c66a;border-radius:10px;color:#684b00">Modo de teste: você está visualizando a área do professor com uma conta demonstrativa. <a href="{{ url_for('encerrar_teste_professor') }}" style="font-weight:700;text-decoration:underline">Voltar à minha conta de aluno</a></div>{% endif %}
+<header class="student-topbar"><a class="student-brand" href="{{ url_for('index') }}"><span class="student-brand-mark">En</span><span class="student-brand-text"><strong>Entrelinhas</strong><small>Área do professor</small></span></a><div class="student-top-actions"><a class="teacher-profile-link" href="#perfil" data-view="perfil">Meu perfil</a><a class="student-logout" href="{{ url_for('logout') }}">Sair</a></div></header>
+<section class="student-welcome"><div class="welcome-content"><span class="student-kicker">{% if hora < 12 %}Bom dia{% elif hora < 18 %}Boa tarde{% else %}Boa noite{% endif %}, professor(a)</span><h1>Olá, {{ nome_professor or 'professor(a)' }}!</h1><p>Organize suas atividades, acompanhe a aprendizagem da turma e compartilhe novos conteúdos.</p></div><div class="teacher-welcome-photo">{% if foto_url %}<img src="{{ foto_url }}" alt="Foto do professor">{% else %}<span>{{ (nome_professor or 'P')[:1]|upper }}</span>{% endif %}</div></section>
+<nav class="teacher-nav"><button class="selected" data-view="inicio">Visão geral</button><button data-view="atividades">Minhas atividades</button><button data-view="desempenho">Desempenho por questões</button><button data-view="artigos">Meus artigos</button><button data-view="perfil">Meu perfil</button></nav>
+<main class="teacher-content">
+<section class="teacher-view active" id="view-inicio"><div class="student-section-heading"><div><h2>Seu espaço de ensino</h2><p>Um resumo direto do que está acontecendo.</p></div><button class="teacher-primary" data-view="nova-atividade">Criar atividade</button></div><div class="teacher-stats"><article><span>Atividades criadas</span><strong>{{ atividades|length }}</strong></article><article><span>Atividades publicadas</span><strong>{{ atividades|selectattr('status','equalto','publicada')|list|length }}</strong></article><article><span>Artigos publicados</span><strong>{{ artigos|selectattr('status','equalto','publicado')|list|length }}</strong></article></div><div class="teacher-panel"><h3>Atividades recentes</h3>{% for a in atividades[:5] %}<div class="teacher-list-row"><div><strong>{{ a.titulo }}</strong><small>{{ a.questoes|length }} questão(ões)</small></div><span class="teacher-status">{{ 'Publicada' if a.status=='publicada' else 'Rascunho' }}</span><button class="teacher-link" data-edit="{{ a.id }}">Editar</button></div>{% else %}<p class="teacher-empty">Você ainda não criou atividades.</p>{% endfor %}</div></section>
+<section class="teacher-view" id="view-atividades"><div class="student-section-heading"><div><h2>Minhas atividades</h2><p>Edite uma atividade existente ou crie uma nova.</p></div><button class="teacher-primary" data-view="nova-atividade">Criar atividade</button></div><div class="teacher-card-grid">{% for a in atividades %}<article class="teacher-card"><span class="teacher-status">{{ 'Publicada' if a.status=='publicada' else 'Rascunho' }}</span><h3>{{ a.titulo }}</h3><p>{{ a.questoes|length }} questão(ões)</p><small>Por {{ nome_professor or 'Professor(a)' }}</small><button class="teacher-link" data-edit="{{ a.id }}">Editar atividade</button></article>{% else %}<p class="teacher-empty">Nenhuma atividade cadastrada.</p>{% endfor %}</div></section>
+<section class="teacher-view" id="view-nova-atividade"><div class="student-section-heading"><div><h2 id="activityHeading">Criar atividade</h2><p>Escreva o enunciado e adicione quantas questões forem necessárias.</p></div></div><form id="activityForm" class="teacher-panel"><input type="hidden" id="activityId"><label>Título da atividade<input id="activityTitle" required maxlength="150"></label><label>Situação<select id="activityStatus"><option value="rascunho">Salvar como rascunho</option><option value="publicada">Publicar atividade</option></select></label><label>Orientações<textarea id="activityDescription" rows="2"></textarea></label><div id="questionsContainer"></div><button type="button" class="teacher-secondary" id="addQuestion">+ Adicionar questão</button><div class="teacher-form-actions"><button class="teacher-primary" type="submit">Salvar atividade</button><button class="teacher-secondary" type="button" id="cancelEdit">Cancelar</button></div></form></section>
+<section class="teacher-view" id="view-desempenho"><div class="student-section-heading"><div><h2>Desempenho por questões</h2><p>Selecione uma atividade para consultar os resultados registrados.</p></div></div><div class="teacher-card-grid" id="performanceActivities">{% for a in atividades if a.status=='publicada' %}<button class="teacher-card performance-choice" data-performance="{{ a.id }}"><strong>{{ a.titulo }}</strong><small>{{ a.questoes|length }} questão(ões)</small><span>Ver desempenho →</span></button>{% else %}<p class="teacher-empty">Publique uma atividade para acompanhar seu desempenho.</p>{% endfor %}</div><div id="performanceDetail" class="teacher-panel" hidden></div></section>
+<section class="teacher-view" id="view-artigos"><div class="student-section-heading"><div><h2>Meus artigos</h2><p>Organize seus textos em módulos de aprendizagem.</p></div><button class="teacher-primary" data-view="novo-artigo">Criar novo artigo</button></div><div class="teacher-card-grid"><article class="teacher-card"><h3>Artigos publicados</h3><strong>{{ artigos|selectattr('status','equalto','publicado')|list|length }}</strong></article><article class="teacher-card"><h3>Meus rascunhos</h3><strong>{{ artigos|selectattr('status','equalto','rascunho')|list|length }}</strong></article><article class="teacher-card" role="button" tabindex="0" data-view="novo-artigo"><h3>＋ Criar novo artigo</h3><p>Escreva e escolha o módulo de publicação.</p></article></div><div class="teacher-card-grid">{% for art in artigos %}<article class="teacher-card"><span class="teacher-status">{{ 'Publicado' if art.status=='publicado' else 'Rascunho' }}</span><h3>{{ art.titulo }}</h3><small>{{ art.modulo.nome if art.modulo else 'Sem módulo' }}</small></article>{% endfor %}</div></section>
+<section class="teacher-view" id="view-novo-artigo"><h2 id="articleHeading">Criar novo artigo</h2><form class="teacher-panel" id="articleForm"><label>Título<input id="articleTitle" required></label><label>Módulo<select id="articleModule"><option value="">Selecione um módulo</option>{% for m in modulos %}<option value="{{ m.id }}">{{ m.nome }}</option>{% endfor %}</select></label><div class="teacher-inline"><input id="newModuleName" placeholder="Nome de um novo módulo"><button class="teacher-secondary" type="button" id="createModule">Criar módulo</button></div><label>Conteúdo</label><div id="articleEditor"></div><label>Situação<select id="articleStatus"><option value="rascunho">Salvar como rascunho</option><option value="publicado">Publicar artigo</option></select></label><button class="teacher-primary" type="submit">Salvar artigo</button></form></section>
+<section class="teacher-view" id="view-perfil"><h2>Meu perfil</h2><div class="teacher-panel teacher-profile"><div class="teacher-welcome-photo">{% if foto_url %}<img src="{{ foto_url }}" alt="Foto do SUAP">{% else %}<span>{{ (nome_professor or 'P')[:1]|upper }}</span>{% endif %}</div><div><h3>{{ nome_professor or current_user.username }}</h3><p>Foto e dados obtidos do SUAP quando disponibilizados pela conta.</p><dl><dt>Usuário</dt><dd>{{ current_user.username }}</dd><dt>E-mail</dt><dd>{{ current_user.email }}</dd><dt>Matrícula</dt><dd>{{ current_user.matricula }}</dd></dl></div></div></section>
+</main><footer class="student-footer"><span><strong>Entrelinhas</strong> · Projeto acadêmico do IFRN</span><span>Área do professor</span></footer>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
 <script>
-// Dados de exemplo para demonstrar a interface. Em produção, carregue-os do Flask/banco de dados.
-  let activities = [
-    { id: 1, title: "Narrativa x descrição", className: "Info 2N", questions: 8, status: "Publicada", description: "" },
-    { id: 2, title: "Reconhecendo sequências textuais", className: "Info 2N", questions: 6, status: "Publicada", description: "" },
-    { id: 3, title: "Produção textual: cena e personagem", className: "Info 2N", questions: 4, status: "Rascunho", description: "" }
-  ];
-  const performance = [
-    { q: "Questão 1", activity: "Narrativa x descrição", responses: 32, correct: 84 },
-    { q: "Questão 2", activity: "Narrativa x descrição", responses: 32, correct: 61 },
-    { q: "Questão 3", activity: "Narrativa x descrição", responses: 32, correct: 77 },
-    { q: "Questão 4", activity: "Narrativa x descrição", responses: 32, correct: 48 },
-    { q: "Questão 1", activity: "Reconhecendo sequências textuais", responses: 28, correct: 89 },
-    { q: "Questão 2", activity: "Reconhecendo sequências textuais", responses: 28, correct: 61 }
-  ];
-  let nextId = 4;
-  let editingId = null;
-
-  const $ = (selector) => document.querySelector(selector);
-  const $$ = (selector) => [...document.querySelectorAll(selector)];
-  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[char]));
-
-  function notify(message) {
-    const toast = $("#toast");
-    toast.textContent = message;
-    toast.classList.add("show");
-    clearTimeout(notify.timer);
-    notify.timer = setTimeout(() => toast.classList.remove("show"), 3000);
-  }
-
-  function showView(name) {
-    $$(".view").forEach(view => view.classList.toggle("active", view.id === `view-${name}`));
-    $$(".nav button").forEach(button => button.classList.toggle("active", button.dataset.view === name));
-    const names = { overview: "Visão geral", create: editingId ? "Editar atividade" : "Criar atividade", activities: "Editar atividades", performance: "Desempenho das questões" };
-    $("#breadcrumbCurrent").textContent = names[name] || "Visão geral";
-    $("#sidebar").classList.remove("open");
-    if (name === "activities") renderActivities();
-    if (name === "performance") renderPerformance();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  $$(".nav button").forEach(button => button.addEventListener("click", () => {
-    editingId = null;
-    if (button.dataset.view === "create") resetActivityForm();
-    showView(button.dataset.view);
-  }));
-  $$("[data-go]").forEach(button => button.addEventListener("click", () => {
-    const destination = button.dataset.go;
-    if (destination === "create") { editingId = null; resetActivityForm(); }
-    showView(destination);
-  }));
-  $("#mobileMenu").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
-
-  function resetActivityForm() {
-    $("#createForm").reset();
-    $("#activityClass").value = "Info 2N";
-    $("#activityStatus").value = "Rascunho";
-    editingId = null;
-    $(".view#view-create h1").textContent = "Criar atividade";
-    $(".view#view-create .panel-title").textContent = "Informações da atividade";
-    $("#createForm button[type='submit']").textContent = "Salvar atividade →";
-  }
-
-  $("#createForm").addEventListener("submit", event => {
-    event.preventDefault();
-    const title = $("#activityTitle").value.trim();
-    if (!title) return;
-    const data = {
-      title,
-      className: $("#activityClass").value.trim() || "Não definida",
-      status: $("#activityStatus").value,
-      description: $("#activityDescription").value.trim(),
-      questions: editingId ? (activities.find(a => a.id === editingId)?.questions || 1) : 1
-    };
-    if (editingId) {
-      activities = activities.map(activity => activity.id === editingId ? { ...activity, ...data } : activity);
-      notify("Atividade atualizada nesta demonstração.");
-    } else {
-      activities.unshift({ id: nextId++, ...data });
-      notify("Atividade criada nesta demonstração.");
-    }
-    $("#statActivities").textContent = activities.length;
-    renderActivities();
-    resetActivityForm();
-    showView("activities");
-  });
-
-  function renderActivities() {
-    const query = ($("#activitySearch")?.value || "").toLowerCase();
-    const visible = activities.filter(a => `${a.title} ${a.className} ${a.status}`.toLowerCase().includes(query));
-    const tbody = $("#activitiesTable");
-    if (!visible.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhuma atividade encontrada.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = visible.map(a => `<tr>
-      <td><strong>${escapeHtml(a.title)}</strong></td>
-      <td>${escapeHtml(a.className)}</td><td>${a.questions}</td>
-      <td><span class="status ${a.status === "Publicada" ? "published" : "draft"}">${escapeHtml(a.status)}</span></td>
-      <td><button class="action-link" data-edit="${a.id}">✎ Editar</button></td>
-    </tr>`).join("");
-    $$("[data-edit]").forEach(button => button.addEventListener("click", () => editActivity(Number(button.dataset.edit))));
-  }
-
-  function editActivity(id) {
-    const activity = activities.find(a => a.id === id);
-    if (!activity) return;
-    editingId = id;
-    $("#activityTitle").value = activity.title;
-    $("#activityClass").value = activity.className;
-    $("#activityStatus").value = activity.status;
-    $("#activityDescription").value = activity.description || "";
-    $(".view#view-create h1").textContent = "Editar atividade";
-    $(".view#view-create .panel-title").textContent = "Editar informações da atividade";
-    $("#createForm button[type='submit']").textContent = "Salvar alterações →";
-    showView("create");
-  }
-
-  $("#activitySearch").addEventListener("input", renderActivities);
-
-  function renderPerformance() {
-    const filter = $("#performanceFilter").value;
-    const rows = performance.filter(item => filter === "all" || item.activity === filter);
-    $("#performanceRows").innerHTML = rows.map(item => {
-      const wrong = 100 - item.correct;
-      return `<tr>
-        <td><strong>${escapeHtml(item.q)}</strong></td><td>${escapeHtml(item.activity)}</td><td>${item.responses}</td>
-        <td><span class="success-text">${item.correct}%</span></td><td><span class="error-text">${wrong}%</span></td>
-        <td><div>${item.correct >= 70 ? "Bom desempenho" : "Revisar conteúdo"}</div><div class="mini-progress"><span style="width:${item.correct}%"></span></div></td>
-      </tr>`;
-    }).join("");
-  }
-  $("#performanceFilter").addEventListener("change", renderPerformance);
-
-  $("#exportCsv").addEventListener("click", () => {
-    const rows = [["Questão", "Atividade", "Respostas", "Acertos (%)", "Erros (%)"]];
-    performance.forEach(item => rows.push([item.q, item.activity, item.responses, item.correct, 100 - item.correct]));
-    const csv = "\uFEFF" + rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url; link.download = "desempenho-questoes.csv"; link.click();
-    URL.revokeObjectURL(url);
-    notify("Relatório CSV exportado.");
-  });
-
-  renderActivities();
-  renderPerformance();
+const csrfToken={{ csrf_token()|tojson }};let questionCount=0;let articleQuill;
+const $=(s,r=document)=>r.querySelector(s);const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function showView(name){$$('.teacher-view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));$$('.teacher-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===name));if(name==='novo-artigo'&&!articleQuill){articleQuill=new Quill('#articleEditor',{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{header:[1,2,3,false]}],[{list:'ordered'},{list:'bullet'}],['link','image'],['clean']]}})}}
+$$('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+async function api(url,body){let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw Error(d.error||'Não foi possível concluir.');return d}
+function addQuestion(q={}){questionCount++;let n=questionCount,el=document.createElement('section');el.className='teacher-question';el.dataset.question='';el.innerHTML=`<div class="teacher-question-head"><strong>Questão ${n}</strong><button type="button" class="teacher-link remove-question">Remover</button></div><label>Enunciado</label><div class="question-rich" id="questionEditor${n}"></div><div class="teacher-options">${['A','B','C','D'].map((l,i)=>`<label>Alternativa ${l}<input class="option-text" data-letter="${l}" value="${(q.alternativas||[])[i]?.texto||''}" required></label>`).join('')}</div><label>Alternativa correta<select class="correct-option"><option value="">Selecione</option>${['A','B','C','D'].map(l=>`<option ${q.alternativas?.[l.charCodeAt(0)-65]?.correta?'selected':''} value="${l}">${l}</option>`).join('')}</select></label>`;$('#questionsContainer').append(el);let editor=new Quill('#questionEditor'+n,{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{header:[1,2,3,false]}],[{list:'ordered'},{list:'bullet'}],['link','image']]}});editor.root.innerHTML=q.enunciado||'';el._editor=editor;el.querySelector('.remove-question').onclick=()=>{el.remove();renumber()}}
+function renumber(){$$('.teacher-question').forEach((e,i)=>e.querySelector('.teacher-question-head strong').textContent='Questão '+(i+1))}
+$('#addQuestion').onclick=()=>addQuestion();$('#cancelEdit').onclick=()=>{ $('#activityForm').reset();$('#activityId').value='';$('#questionsContainer').innerHTML='';questionCount=0;$('#activityHeading').textContent='Criar atividade';showView('atividades')};
+$('#activityForm').onsubmit=async e=>{e.preventDefault();let qs=$$('.teacher-question').map(el=>{let correct=el.querySelector('.correct-option').value;return {enunciado:el._editor.root.innerHTML,alternativas:$$('.option-text',el).map(x=>({texto:x.value,correta:x.dataset.letter===correct}))}});try{await api('/api/professor/atividades',{id:$('#activityId').value||null,titulo:$('#activityTitle').value,status:$('#activityStatus').value,descricao:$('#activityDescription').value,questoes:qs});location.reload()}catch(err){alert(err.message)}};
+$$('[data-edit]').forEach(b=>b.onclick=async()=>{let d=await (await fetch('/api/professor/atividades/'+b.dataset.edit)).json();$('#activityId').value=d.id;$('#activityTitle').value=d.titulo;$('#activityStatus').value=d.status;$('#activityDescription').value=d.descricao||'';$('#questionsContainer').innerHTML='';questionCount=0;d.questoes.forEach(q=>addQuestion(q));$('#activityHeading').textContent='Editar atividade';showView('nova-atividade')});
+$('#createModule').onclick=async()=>{try{let d=await api('/api/professor/modulos',{nome:$('#newModuleName').value});let o=new Option(d.nome,d.id,true,true);$('#articleModule').add(o);$('#newModuleName').value=''}catch(e){alert(e.message)}};
+$('#articleForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/professor/artigos',{titulo:$('#articleTitle').value,modulo_id:$('#articleModule').value,status:$('#articleStatus').value,conteudo:articleQuill.root.innerHTML});location.reload()}catch(err){alert(err.message)}};
+$$('[data-performance]').forEach(b=>b.onclick=async()=>{let d=await (await fetch('/api/professor/desempenho/'+b.dataset.performance)).json();let box=$('#performanceDetail');box.hidden=false;box.innerHTML=`<h3>${d.titulo}</h3><div class="teacher-stats"><article><span>Alunos participantes</span><strong>${d.alunos}</strong></article><article><span>Respostas</span><strong>${d.respostas}</strong></article><article><span>Acertos gerais</span><strong>${d.acerto}%</strong></article></div>`+d.questoes.map(q=>`<div class="teacher-list-row"><div><strong>Questão ${q.ordem}</strong><small>${q.respondidas} respostas · ${q.alunos_acertaram} alunos acertaram</small></div><span>${q.acerto}% acertos / ${q.erro}% erros</span></div>`).join('')});
+if(!$('#questionsContainer').children.length)addQuestion();
 </script>
 {% endblock %}

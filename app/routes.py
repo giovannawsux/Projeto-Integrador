@@ -1,12 +1,10 @@
 from app import app
+from app import db, csrf
+from app.models import Atividade, Questao, Alternativa, Tentativa, Resposta, Artigo, Modulo, Turma, Usuario
 from flask import current_app, render_template, redirect, flash, request, url_for, session
-
-from app.forms.login_form import LoginForm
-from app.forms.usuario_form import UsuarioForm
 from app.services.AuthenticationService import AuthenticationService
-from app.services.UsuarioService import UsuarioService
 from app.services.SuapAuthenticationService import SuapAuthenticationService
-from flask_login import login_required
+from flask_login import login_required, current_user, login_user
 from secrets import token_urlsafe
 from hmac import compare_digest
 from urllib.parse import urljoin
@@ -20,16 +18,72 @@ def index():
 def login():
     return render_template("login.html")
 
+@app.route('/teste-professor')
+@login_required
+def teste_professor():
+    """Acesso temporário de demonstração, disponível somente em desenvolvimento."""
+    if not current_app.debug or not current_app.config.get('ENABLE_DEV_PROFESSOR_PREVIEW', False):
+        return "Modo de teste indisponível. Ative-o somente no ambiente local de desenvolvimento.", 403
+    if current_user.tipo == 'professor':
+        return redirect(url_for('professor'))
+
+    session['dev_preview_original_user_id'] = current_user.id
+    session['dev_preview_active'] = True
+    username = f"preview-professor-{current_user.id}"
+    email = f"{username}@entrelinhas.local"
+    demo = Usuario.query.filter_by(username=username).first()
+    if not demo:
+        demo = Usuario(username=username, email=email,
+                       matricula=f"PREVIEW-{current_user.id}", tipo='professor')
+        db.session.add(demo)
+        db.session.commit()
+    login_user(demo)
+    return redirect(url_for('professor'))
+
+
+@app.route('/encerrar-teste-professor')
+@login_required
+def encerrar_teste_professor():
+    if not session.get('dev_preview_active'):
+        return redirect(url_for('aluno'))
+    original_id = session.pop('dev_preview_original_user_id', None)
+    session.pop('dev_preview_active', None)
+    aluno_original = db.session.get(Usuario, original_id) if original_id else None
+    if aluno_original:
+        login_user(aluno_original)
+        return redirect(url_for('aluno'))
+    AuthenticationService.logout()
+    session.clear()
+    return redirect(url_for('login'))
+
+
 @app.route("/professor")
+@login_required
 def professor():
-    return render_template("professor.html")
+    if current_user.tipo != "professor":
+        return redirect(url_for('aluno'))
+    from datetime import datetime
+    atividades = Atividade.query.filter_by(professor_id=current_user.id).order_by(Atividade.id.desc()).all()
+    artigos = Artigo.query.filter_by(professor_id=current_user.id).order_by(Artigo.id.desc()).all()
+    modulos = Modulo.query.order_by(Modulo.nome).all()
+    dados = session.get('suap_dados', {})
+    modo_teste = session.get('dev_preview_active', False)
+    nome = 'Professor de teste' if modo_teste else (dados.get('nome_usual') or dados.get('nome') or current_user.username)
+    foto = None if modo_teste else (dados.get('url_foto_75x100') or dados.get('url_foto') or dados.get('foto'))
+    foto_url = urljoin(current_app.config['SUAP_URL'] + '/', foto) if foto else None
+    return render_template('professor.html', atividades=atividades, artigos=artigos,
+                           modulos=modulos, nome_professor=nome, foto_url=foto_url,
+                           hora=datetime.now().hour, modo_teste=modo_teste)
 
 @app.route('/aluno')
+@login_required
 def aluno():
     access_token = session.get('suap_access_token')
-    dados = SuapAuthenticationService.eu(access_token)
-    nome = dados.get('nome_usual')
-    return render_template('aluno.html', nome_aluno=nome)
+    dados = SuapAuthenticationService.eu(access_token) if access_token else (session.get('suap_dados') or {})
+    nome = dados.get('nome_usual') or current_user.username
+    atividades_publicadas = Atividade.query.filter_by(status='publicada').order_by(Atividade.id.desc()).all()
+    artigos_publicados = Artigo.query.filter_by(status='publicado').order_by(Artigo.id.desc()).all()
+    return render_template('aluno.html', nome_aluno=nome, atividades_publicadas=atividades_publicadas, artigos_publicados=artigos_publicados)
 
 @app.route('/sNarrativa')
 def sNarrativa():
@@ -40,8 +94,17 @@ def sDescritiva():
     return render_template('sDescritiva.html')
 
 @app.route('/atividades')
+@login_required
 def atividades():
-    return render_template('atividades.html')
+    publicadas = Atividade.query.filter_by(status='publicada').order_by(Atividade.id.desc()).all()
+    historico = {a.id: Tentativa.query.filter_by(atividade_id=a.id, aluno_id=current_user.id).order_by(Tentativa.id.desc()).all() for a in publicadas}
+    return render_template('atividades.html', atividades_publicadas=publicadas, historico=historico)
+
+@app.route('/artigo/<int:artigo_id>')
+@login_required
+def visualizar_artigo(artigo_id):
+    artigo = Artigo.query.filter_by(id=artigo_id, status='publicado').first_or_404()
+    return render_template('artigo.html', artigo=artigo)
 
 @app.route('/sobre')
 def sobre():
@@ -53,22 +116,6 @@ def logout():
     AuthenticationService.logout()
     session.clear()
     return redirect(url_for('index'))
-    
-@app.route('/editar/<int:id>', methods=['GET', 'POST'])
-def editar(id):
-    usuario = UsuarioService.buscar_por_id(id)
-
-    form = UsuarioForm(obj=usuario)
-    if form.validate_on_submit():
-        sucesso = UsuarioService.atualizar(usuario, form)
-        if sucesso:
-            flash("Usuário atualizado com sucesso!", category='success')
-            return render_template('index.html')
-        else:
-            flash("Usuário não atualizado. Tente novamente mais tarde.", category='warning')
-            return render_template("cadastro_usuario.html", form=form, editar=True)
-
-    return render_template("cadastro_usuario.html", form=form, editar=True)    
 
 @app.route('/login-suap')
 def login_suap():
@@ -119,6 +166,7 @@ def suap_eu():
         session.pop('suap_access_token', None)
         flash('Não foi possível consultar os dados do SUAP.', 'error')
         return redirect(url_for('login_suap'))
+    session['suap_dados'] = dados
     AuthenticationService.login_suap(dados)
     foto = dados.get('url_foto_75x100') or dados.get('url_foto') or dados.get('foto')
     foto_url = urljoin(current_app.config['SUAP_URL'] + '/', foto) if foto else None
@@ -128,8 +176,9 @@ def suap_eu():
     if dados.get('tipo_vinculo') == 'Aluno':
         return redirect(url_for('aluno'))
 
-    elif "Servidor" in dados.get('tipo_vinculo'):
-        if "Portuguesa" in dados.get('vinculo').get('disciplina_ingresso'):
+    elif "Servidor" in (dados.get('tipo_vinculo') or ''):
+        vinculo = dados.get('vinculo') or {}
+        if "Portuguesa" in (vinculo.get('disciplina_ingresso') or ''):
             print('Deu certo')
             return redirect(url_for('professor'))
         else:
@@ -137,43 +186,117 @@ def suap_eu():
 
 
 
-#as rotas abaixos vem do modelo aprendido em sala:
-@app.route('/endereco')
-def endereco():
-    return render_template('endereco.html')
+# APIs da área do professor
+from flask import jsonify
+
+def _professor_required():
+    return current_user.is_authenticated and current_user.tipo == 'professor'
+
+@app.route('/api/professor/atividades', methods=['POST'])
+@login_required
+@csrf.exempt
+def salvar_atividade():
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
+    data = request.get_json(silent=True) or {}
+    titulo = (data.get('titulo') or '').strip()
+    questoes = data.get('questoes') or []
+    if not titulo or not questoes: return jsonify(error='Informe o título e ao menos uma questão.'), 400
+    if data.get('status') == 'publicada' and any(not q.get('enunciado') or sum(1 for a in q.get('alternativas', []) if a.get('correta')) != 1 for q in questoes):
+        return jsonify(error='Cada questão precisa de enunciado e exatamente uma alternativa correta.'), 400
+    atividade = Atividade.query.filter_by(id=data.get('id'), professor_id=current_user.id).first() if data.get('id') else None
+    if data.get('id') and not atividade: return jsonify(error='Atividade não encontrada.'), 404
+    if not atividade:
+        turma = Turma.query.first()
+        if not turma:
+            turma = Turma(nome='Turma geral', ano_letivo=2026, aluno_id=current_user.id)
+            db.session.add(turma); db.session.flush()
+        atividade = Atividade(titulo=titulo, professor_id=current_user.id, turma_id=turma.id)
+        db.session.add(atividade)
+    atividade.titulo = titulo
+    atividade.descricao = data.get('descricao', '')
+    atividade.status = data.get('status', 'rascunho')
+    atividade.questoes.clear()
+    for i, q in enumerate(questoes, 1):
+        questao = Questao(enunciado=q.get('enunciado', ''), ordem=i)
+        for j, a in enumerate(q.get('alternativas', []), 1):
+            if (a.get('texto') or '').strip():
+                questao.alternativas.append(Alternativa(texto=a['texto'].strip(), correta=bool(a.get('correta')), ordem=j))
+        atividade.questoes.append(questao)
+    db.session.commit()
+    return jsonify(ok=True, id=atividade.id)
+
+@app.route('/api/professor/atividades/<int:atividade_id>')
+@login_required
+def obter_atividade(atividade_id):
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
+    a = Atividade.query.filter_by(id=atividade_id, professor_id=current_user.id).first_or_404()
+    return jsonify(id=a.id, titulo=a.titulo, descricao=a.descricao, status=a.status,
+                   questoes=[{'enunciado':q.enunciado,'alternativas':[{'texto':x.texto,'correta':x.correta,'ordem':x.ordem} for x in q.alternativas]} for q in a.questoes])
+
+@app.route('/api/professor/desempenho/<int:atividade_id>')
+@login_required
+def desempenho_atividade(atividade_id):
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
+    a = Atividade.query.filter_by(id=atividade_id, professor_id=current_user.id).first_or_404()
+    tentativas = Tentativa.query.filter_by(atividade_id=a.id).all()
+    respostas = Resposta.query.join(Tentativa, Resposta.tentativa_id == Tentativa.id).filter(Tentativa.atividade_id==a.id).all()
+    total=len(respostas); certos=sum(1 for r in respostas if r.correta)
+    questoes=[]
+    for q in a.questoes:
+        rs=[r for r in respostas if r.questao_id==q.id]
+        ac=sum(1 for r in rs if r.correta)
+        questoes.append({'ordem':q.ordem,'respondidas':len(rs),'alunos_acertaram':len({r.tentativa_id for r in rs if r.correta}),'acerto':round(ac*100/len(rs)) if rs else 0,'erro':round((len(rs)-ac)*100/len(rs)) if rs else 0})
+    return jsonify(titulo=a.titulo,alunos=len({t.aluno_id for t in tentativas}),respostas=total,acerto=round(certos*100/total) if total else 0,questoes=questoes)
+
+@app.route('/api/professor/modulos', methods=['POST'])
+@login_required
+@csrf.exempt
+def criar_modulo():
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'),403
+    nome=(request.get_json(silent=True) or {}).get('nome','').strip()
+    if not nome: return jsonify(error='Informe o nome do módulo.'),400
+    modulo=Modulo.query.filter_by(nome=nome).first()
+    if not modulo: modulo=Modulo(nome=nome);db.session.add(modulo);db.session.commit()
+    return jsonify(id=modulo.id,nome=modulo.nome)
+
+@app.route('/api/professor/artigos', methods=['POST'])
+@login_required
+@csrf.exempt
+def salvar_artigo():
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'),403
+    data=request.get_json(silent=True) or {}
+    titulo=(data.get('titulo') or '').strip(); conteudo=data.get('conteudo') or ''
+    status=data.get('status','rascunho'); modulo_id=data.get('modulo_id')
+    if not titulo or not conteudo.strip(): return jsonify(error='Preencha o título e o conteúdo.'),400
+    if status=='publicado' and not modulo_id: return jsonify(error='Selecione um módulo para publicar o artigo.'),400
+    modulo=Modulo.query.get(int(modulo_id)) if modulo_id else None
+    if status=='publicado' and not modulo: return jsonify(error='Módulo inválido.'),400
+    artigo=Artigo(titulo=titulo,conteudo=conteudo,status=status,professor_id=current_user.id,modulo=modulo)
+    db.session.add(artigo);db.session.commit()
+    return jsonify(ok=True,id=artigo.id)
 
 
-@app.route('/inserir', methods=['GET', 'POST'])
-def inserir_usuario():
-    formulario = UsuarioForm()
-    if formulario.validate_on_submit():
-        if UsuarioService.salvar(formulario):
-            flash("Usuario cadastrado com sucesso!", category="success")
-            return redirect("/")
-        else:
-            flash("Usuário não cadastrado.", category="warning")
-            return redirect("/inserir")
-    return render_template('cadastro_usuario.html', 
-                            title='Cadastro de Usuário', 
-                            form=formulario)
-    
-
-@app.route('/buscar_usuario', methods=['GET', 'POST'])
-def buscar_usuario():
-    if request.method == 'GET':
-        return render_template('buscar_usuario.html')
-    elif request.method == 'POST':
-        email_a_buscar = request.form.get("email")
-        if email_a_buscar:
-            usuario = UsuarioService.buscar_por_email(email_a_buscar)
-            print(usuario.username)
-            print(usuario.email)
-            UsuarioService.atualizar(usuario)
-        return render_template("index.html")
-
-
-@app.route('/listar_usuario')
-def listar_usuario():
-    usuarios = UsuarioService.listar()
-    return render_template('listar_usuario.html', title='Listagem de Usuário', usuarios = usuarios)
-
+@app.route('/api/aluno/atividades/<int:atividade_id>/responder', methods=['POST'])
+@login_required
+@csrf.exempt
+def responder_atividade(atividade_id):
+    if current_user.tipo != 'aluno': return jsonify(error='Apenas alunos podem responder.'),403
+    atividade=Atividade.query.filter_by(id=atividade_id,status='publicada').first_or_404()
+    data=request.get_json(silent=True) or {}; respostas=data.get('respostas') or {}
+    questoes={str(q.id):q for q in atividade.questoes}
+    if not questoes or any(k not in questoes for k in respostas): return jsonify(error='Respostas inválidas.'),400
+    tentativa_num=Tentativa.query.filter_by(atividade_id=atividade.id,aluno_id=current_user.id).count()+1
+    tentativa=Tentativa(aluno_id=current_user.id,atividade_id=atividade.id,numero_tentativa=tentativa_num)
+    db.session.add(tentativa);db.session.flush(); acertos=0; detalhes=[]
+    for qid,q in questoes.items():
+        aid=respostas.get(qid)
+        alt=Alternativa.query.filter_by(id=aid,questao_id=q.id).first() if aid else None
+        if not alt: continue
+        correta=bool(alt.correta); acertos+=int(correta)
+        db.session.add(Resposta(tentativa_id=tentativa.id,questao_id=q.id,alternativa_id=alt.id,correta=correta))
+        correta_alt=next((a for a in q.alternativas if a.correta),None)
+        detalhes.append({'questao_id':q.id,'correta':correta,'resposta_correta':correta_alt.texto if correta_alt else ''})
+    total=len(detalhes); tentativa.pontuacao=(acertos*100/total) if total else 0
+    from datetime import datetime
+    tentativa.finalizada_em=datetime.utcnow();db.session.commit()
+    return jsonify(tentativa=tentativa.numero_tentativa,acertos=acertos,total=total,percentual=round(acertos*100/total) if total else 0,detalhes=detalhes)
