@@ -1,4 +1,10 @@
 from app import db
+from enum import Enum
+
+class StatusAtividade(Enum):
+    RASCUNHO = "rascunho"
+    PUBLICADA = "publicada"
+    ENCERRADA = "encerrada"
 
 class Atividade(db.Model):
 
@@ -7,8 +13,8 @@ class Atividade(db.Model):
     descricao = db.Column(db.Text)
 
     status = db.Column(
-        db.Enum("rascunho", "publicada", "encerrada"),
-        default="rascunho",
+        db.Enum(StatusAtividade),
+        default=StatusAtividade.RASCUNHO,
         nullable=False
     )
 
