@@ -1,6 +1,9 @@
 from app import app
 from app import db, csrf
 from app.models import Atividade, Questao, Alternativa, Tentativa, Resposta, Artigo, Modulo, Turma, Usuario
+from app.models.atividade import StatusAtividade
+from app.models.artigo import Status
+from app.models.usuario import Usuario, Tipo
 from flask import current_app, render_template, redirect, flash, request, url_for, session
 from app.services.AuthenticationService import AuthenticationService
 from app.services.SuapAuthenticationService import SuapAuthenticationService
@@ -8,6 +11,7 @@ from flask_login import login_required, current_user, login_user
 from secrets import token_urlsafe
 from hmac import compare_digest
 from urllib.parse import urljoin
+
 
 
 @app.route('/')
@@ -24,7 +28,7 @@ def teste_professor():
     """Acesso temporário de demonstração, disponível somente em desenvolvimento."""
     if not current_app.debug or not current_app.config.get('ENABLE_DEV_PROFESSOR_PREVIEW', False):
         return "Modo de teste indisponível. Ative-o somente no ambiente local de desenvolvimento.", 403
-    if current_user.tipo == 'professor':
+    if current_user.tipo == Tipo.PROFESSOR:
         return redirect(url_for('professor'))
 
     session['dev_preview_original_user_id'] = current_user.id
@@ -34,7 +38,7 @@ def teste_professor():
     demo = Usuario.query.filter_by(username=username).first()
     if not demo:
         demo = Usuario(username=username, email=email,
-                       matricula=f"PREVIEW-{current_user.id}", tipo='professor')
+                       matricula=f"PREVIEW-{current_user.id}", tipo=Tipo.PROFESSOR)
         db.session.add(demo)
         db.session.commit()
     login_user(demo)
@@ -60,7 +64,7 @@ def encerrar_teste_professor():
 @app.route("/professor")
 @login_required
 def professor():
-    if current_user.tipo != "professor":
+    if current_user.tipo != Tipo.PROFESSOR:
         return redirect(url_for('aluno'))
     from datetime import datetime
     atividades = Atividade.query.filter_by(professor_id=current_user.id).order_by(Atividade.id.desc()).all()
@@ -81,8 +85,8 @@ def aluno():
     access_token = session.get('suap_access_token')
     dados = SuapAuthenticationService.eu(access_token) if access_token else (session.get('suap_dados') or {})
     nome = dados.get('nome_usual') or current_user.username
-    atividades_publicadas = Atividade.query.filter_by(status='publicada').order_by(Atividade.id.desc()).all()
-    artigos_publicados = Artigo.query.filter_by(status='publicado').order_by(Artigo.id.desc()).all()
+    atividades_publicadas = Atividade.query.filter_by(status=StatusAtividade.PUBLICADA).order_by(Atividade.id.desc()).all()
+    artigos_publicados = Artigo.query.filter_by(status=Status.PUBLICADO).order_by(Artigo.id.desc()).all()
     return render_template('aluno.html', nome_aluno=nome, atividades_publicadas=atividades_publicadas, artigos_publicados=artigos_publicados)
 
 @app.route('/sNarrativa')
@@ -96,7 +100,7 @@ def sDescritiva():
 @app.route('/atividades')
 @login_required
 def atividades():
-    publicadas = Atividade.query.filter_by(status='publicada').order_by(Atividade.id.desc()).all()
+    publicadas = Atividade.query.filter_by(status=StatusAtividade.PUBLICADA).order_by(Atividade.id.desc()).all()
     historico = {a.id: Tentativa.query.filter_by(atividade_id=a.id, aluno_id=current_user.id).order_by(Tentativa.id.desc()).all() for a in publicadas}
     return render_template('atividades.html', atividades_publicadas=publicadas, historico=historico)
 
