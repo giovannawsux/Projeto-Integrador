@@ -304,3 +304,20 @@ a {
   .sobre-masthead { padding-top:38px; }
   .masthead-title h1 { letter-spacing:-1.8px; }
 }
+
+.objeto-section {
+  display: flex;
+  justify-content: center;
+  background: #fff;
+}
+
+.objeto-copy {
+  max-width: 760px; 
+  width: 100%;
+  text-align: center;
+}
+
+.objeto-copy p {
+  margin-left: auto;
+  margin-right: auto;
+}
