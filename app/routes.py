@@ -210,7 +210,7 @@ def suap_eu():
 from flask import jsonify
 
 def _professor_required():
-    return current_user.is_authenticated and current_user.tipo == 'professor'
+    return current_user.is_authenticated and current_user.tipo == Tipo.PROFESSOR
 
 @app.route('/api/professor/atividades', methods=['POST'])
 @login_required
