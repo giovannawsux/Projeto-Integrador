@@ -87,7 +87,23 @@ def aluno():
     nome = dados.get('nome_usual') or current_user.username
     atividades_publicadas = Atividade.query.filter_by(status=StatusAtividade.PUBLICADA).order_by(Atividade.id.desc()).all()
     artigos_publicados = Artigo.query.filter_by(status=Status.PUBLICADO).order_by(Artigo.id.desc()).all()
-    return render_template('aluno.html', nome_aluno=nome, atividades_publicadas=atividades_publicadas, artigos_publicados=artigos_publicados)
+    foto = dados.get('url_foto_75x100') or dados.get('url_foto') or dados.get('foto')
+    foto_url = urljoin(current_app.config['SUAP_URL'] + '/', foto) if foto else None
+    return render_template('aluno.html', nome_aluno=nome, foto_url=foto_url)
+
+@app.route('/sequencias')
+def sequencias():
+    return render_template('sequencias.html', titulo='O que são sequências textuais?', modulo='01')
+
+@app.route('/analise-producoes')
+def analise_producoes():
+    return render_template('analise_producoes.html', titulo='Análise das produções dos alunos', modulo='04')
+
+@app.route('/artigos')
+@login_required
+def artigos():
+    publicados = Artigo.query.filter_by(status=Status.PUBLICADO).order_by(Artigo.id.desc()).all()
+    return render_template('artigos.html', artigos=publicados, titulo='Artigos', modulo='06')
 
 @app.route('/sNarrativa')
 def sNarrativa():
@@ -107,7 +123,7 @@ def atividades():
 @app.route('/artigo/<int:artigo_id>')
 @login_required
 def visualizar_artigo(artigo_id):
-    artigo = Artigo.query.filter_by(id=artigo_id, status='publicado').first_or_404()
+    artigo = Artigo.query.filter_by(id=artigo_id, status=Status.PUBLICADO).first_or_404()
     return render_template('artigo.html', artigo=artigo)
 
 @app.route('/sobre')
@@ -218,7 +234,7 @@ def salvar_atividade():
         db.session.add(atividade)
     atividade.titulo = titulo
     atividade.descricao = data.get('descricao', '')
-    atividade.status = data.get('status', 'rascunho')
+    atividade.status = StatusAtividade.PUBLICADA if data.get('status') == 'publicada' else StatusAtividade.RASCUNHO
     atividade.questoes.clear()
     for i, q in enumerate(questoes, 1):
         questao = Questao(enunciado=q.get('enunciado', ''), ordem=i)
@@ -234,7 +250,7 @@ def salvar_atividade():
 def obter_atividade(atividade_id):
     if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
     a = Atividade.query.filter_by(id=atividade_id, professor_id=current_user.id).first_or_404()
-    return jsonify(id=a.id, titulo=a.titulo, descricao=a.descricao, status=a.status,
+    return jsonify(id=a.id, titulo=a.titulo, descricao=a.descricao, status=a.status.value,
                    questoes=[{'enunciado':q.enunciado,'alternativas':[{'texto':x.texto,'correta':x.correta,'ordem':x.ordem} for x in q.alternativas]} for q in a.questoes])
 
 @app.route('/api/professor/desempenho/<int:atividade_id>')
@@ -275,7 +291,7 @@ def salvar_artigo():
     if status=='publicado' and not modulo_id: return jsonify(error='Selecione um módulo para publicar o artigo.'),400
     modulo=Modulo.query.get(int(modulo_id)) if modulo_id else None
     if status=='publicado' and not modulo: return jsonify(error='Módulo inválido.'),400
-    artigo=Artigo(titulo=titulo,conteudo=conteudo,status=status,professor_id=current_user.id,modulo=modulo)
+    artigo=Artigo(titulo=titulo,conteudo=conteudo,status=Status.PUBLICADO if status == 'publicado' else Status.RASCUNHO,professor_id=current_user.id,modulo=modulo)
     db.session.add(artigo);db.session.commit()
     return jsonify(ok=True,id=artigo.id)
 

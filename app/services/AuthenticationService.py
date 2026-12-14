@@ -1,4 +1,4 @@
-from app.models.usuario import Usuario
+from app.models.usuario import Usuario, Tipo
 from app import db
 from flask_login import login_user, logout_user
 
@@ -16,7 +16,7 @@ class AuthenticationService():
         matricula = str(dados.get('matricula'))
         email = dados.get('email') or f'{username}@suap.local'
         vinculo = str(dados.get('tipo_vinculo') or '').lower()
-        tipo = 'professor' if 'servidor' in vinculo or 'professor' in vinculo else 'aluno'
+        tipo = Tipo.PROFESSOR if 'servidor' in vinculo or 'professor' in vinculo else Tipo.ALUNO
 
         user = Usuario.query.filter(
             (Usuario.username == username) | (Usuario.email == email)

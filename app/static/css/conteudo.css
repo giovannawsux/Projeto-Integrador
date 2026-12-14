@@ -3,3 +3,23 @@
 .published-activities{margin-bottom:24px}.published-activity{border-top:1px solid #e6ece6;padding:18px 0}.published-activity h3{margin:0 0 8px}.published-activity small{color:#718078}.published-activity-form{margin-top:12px}.published-result{margin-top:14px}.published-activity .activity-question{margin:16px 0;padding:16px;background:#fafcf9;border-radius:12px}.published-activity .activity-question h4{margin:0 0 12px}
 .student-history{padding:10px 12px;border-radius:9px;background:#eef6ef;color:#275b3d;font-size:13px}
 .article-body{font-size:16px;line-height:1.8;color:#344b3b;overflow-wrap:anywhere}.article-body img{max-width:100%;height:auto;border-radius:10px}.article-body h1,.article-body h2,.article-body h3{color:#244b35}
+
+/* Atividades publicadas: cada publicação funciona como um cartão independente */
+.published-activity{margin:18px 0;padding:22px;border:1px solid #e2ebe4;border-radius:14px;background:#fff;box-shadow:0 5px 18px #164a2a08}
+.published-activity:first-of-type{border-top:1px solid #e2ebe4}
+.published-activity h3{font-size:18px;color:#183329}
+.published-activity>p{color:#63736b;line-height:1.7}
+.published-activity-form{margin-top:18px}
+.published-activity .activity-question{border:1px solid #e6eee7;background:#fbfdfb}
+.activity-submit{cursor:pointer}
+
+.published-quiz-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px;color:#65776b;font-size:13px}
+.published-quiz-head strong{font-size:13px;color:#344b3b}
+.quiz-kicker{font-size:10px;font-weight:800;letter-spacing:1px;color:#08783e}
+.quiz-progress{height:5px;background:#edf2ed;border-radius:99px;overflow:hidden;margin-bottom:15px}
+.quiz-progress span{display:block;height:100%;background:#08783e;border-radius:99px;transition:width .2s}
+.published-activity .published-question-step{min-height:220px;padding:22px 20px;background:#fff;border:1px solid #e2eae3;border-radius:12px}
+.published-question-step[hidden]{display:none}
+.published-question-step h4{font-size:15px;line-height:1.7;margin:0 0 18px;color:#263c2f}
+.published-quiz-nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.published-quiz-nav button:disabled{opacity:.45;cursor:not-allowed}

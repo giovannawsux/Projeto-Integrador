@@ -18,7 +18,7 @@
         </p>
         <div class="actions">
           <a class="button button-primary" href="{{ url_for('login_suap') }}">
-            Acessar plataforma <span class="arrow" aria-hidden="true">→</span>
+            Acessar plataforma via SUAP<span class="arrow" aria-hidden="true">→</span>
           </a>
           <a class="button button-secondary" href="{{ url_for('sobre') }}">Conhecer o projeto</a>
         </div>
@@ -103,7 +103,6 @@
                   <h4>Aluno</h4>
                   <p>Tem acesso aos conteúdos do projeto, às análises das produções textuais disponibilizadas e às atividades para aprendizagem.</p>
                 </div>
-                </div>
               </article>
               <article class="user-type">
                 <div class="user-icon" aria-hidden="true">▤</div>
@@ -115,7 +114,7 @@
             </div>
           </div>
           <figure class="suap-figure">
-            <img src="static/img/suap.png">
+            <img src="{{ url_for('static', filename='img/suap.png') }}" alt="Tela ilustrativa de acesso ao SUAP/IFRN">
             <figcaption style="text-align: right;">Imagem ilustrativa da tela de login do SUAP/IFRN.</figcaption>
           </figure>
         </div>

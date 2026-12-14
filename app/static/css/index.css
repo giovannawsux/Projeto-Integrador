@@ -399,3 +399,10 @@
   .team-prev { left: -10px; }
   .team-next { right: -10px; }
 }
+
+/* Acesso institucional: cartões à esquerda e imagem SUAP compacta à direita */
+.access-layout{grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr);align-items:center;gap:30px}
+.suap-figure{width:100%;max-width:340px;justify-self:end}
+.suap-figure img{width:100%;max-height:300px;object-fit:contain;object-position:center}
+.suap-figure figcaption{font-size:11px}
+@media(max-width:800px){.access-layout{grid-template-columns:1fr}.suap-figure{max-width:300px;justify-self:center}}

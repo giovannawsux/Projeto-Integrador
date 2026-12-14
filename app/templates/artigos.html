@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Artigos | Entrelinhas{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/conteudo.css') }}"><style>
+.content-panel h3{margin-top:22px}.compare-table{width:100%;border-collapse:collapse;font-size:13px;margin:18px 0}.compare-table th,.compare-table td{padding:12px;border:1px solid #dfe8e1;text-align:left;vertical-align:top}.compare-table th{background:#edf5ef}.pdf-frame{width:100%;height:760px;border:1px solid #dfe8e1;border-radius:12px}.article-list{display:grid;gap:16px}.article-entry{padding:22px;border:1px solid #e3ebe5;border-radius:14px;background:#fff}.article-entry h2{margin:0 0 8px}.article-entry p{line-height:1.7}
+</style>{% endblock %}
+{% block faixa_superior %}{% endblock %}{% block cabecalho %}{% endblock %}{% block rodape %}{% endblock %}
+{% block pagina %}
+<main class="content-page"><div class="content-wrap"><nav class="content-nav"><a class="content-back" href="{{ url_for('aluno') }}">← Voltar à área do aluno</a><span class="content-eyebrow">Módulo 06</span></nav>
+<header class="content-hero"><span class="content-eyebrow">Leitura complementar</span><h1>Artigos</h1><p>Textos e materiais publicados pelo professor para ampliar os estudos sobre linguagem, leitura e produção textual.</p></header>
+<div class="content-main"><section class="content-panel"><span class="content-section-number">PUBLICAÇÕES</span><h2>Artigos disponíveis</h2>
+{% if artigos %}<div class="article-list">{% for artigo in artigos %}<article class="article-entry"><span class="aside-label">{{ artigo.modulo.nome if artigo.modulo else 'Leitura complementar' }}</span><h2>{{ artigo.titulo }}</h2><p>Publicado por {{ artigo.professor.username }}</p><a class="content-button" href="{{ url_for('visualizar_artigo', artigo_id=artigo.id) }}">Ler artigo →</a></article>{% endfor %}</div>{% else %}<p>Ainda não há artigos publicados. Quando o professor compartilhar novos textos, eles aparecerão aqui.</p>{% endif %}
+</section></div>
+<footer class="content-footer"><span><strong>Entrelinhas</strong> · Projeto acadêmico do IFRN</span><span>INFO3M · Língua Portuguesa e Literatura III</span></footer></div></main>
+{% endblock %}
