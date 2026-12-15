@@ -301,7 +301,7 @@ def salvar_artigo():
 @csrf.exempt
 def responder_atividade(atividade_id):
     if current_user.tipo != Tipo.ALUNO: return jsonify(error='Apenas alunos podem responder.'),403
-    atividade=Atividade.query.filter_by(id=atividade_id,status='publicada').first_or_404()
+    atividade=Atividade.query.filter_by(id=atividade_id,status=StatusAtividade.PUBLICADA).first_or_404()
     data=request.get_json(silent=True) or {}; respostas=data.get('respostas') or {}
     questoes={str(q.id):q for q in atividade.questoes}
     if not questoes or any(k not in questoes for k in respostas): return jsonify(error='Respostas inválidas.'),400
