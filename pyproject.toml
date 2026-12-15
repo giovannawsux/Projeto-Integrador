@@ -1,3 +1,2 @@
-#partes adicionadas por causa do vercel
 [tool.vercel]
 entrypoint = "app:app"
