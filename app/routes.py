@@ -67,7 +67,7 @@ def professor():
     if current_user.tipo != Tipo.PROFESSOR:
         return redirect(url_for('aluno'))
     from datetime import datetime
-    atividades = Atividade.query.filter_by(professor_id=current_user.id).order_by(Atividade.id.desc()).all()
+    atividades = Atividade.query.filter(Atividade.professor_id == current_user.id, Atividade.titulo != 'Questões sobre descrição e narração').order_by(Atividade.id.desc()).all()
     artigos = Artigo.query.filter_by(professor_id=current_user.id).order_by(Artigo.id.desc()).all()
     modulos = Modulo.query.order_by(Modulo.nome).all()
     dados = session.get('suap_dados', {})
