@@ -216,38 +216,199 @@ def _professor_required():
 @login_required
 @csrf.exempt
 def salvar_atividade():
-    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
+    if not _professor_required():
+        return jsonify(error='Acesso não autorizado.'), 403
+
     data = request.get_json(silent=True) or {}
     titulo = (data.get('titulo') or '').strip()
     questoes = data.get('questoes') or []
-    if not titulo or not questoes: return jsonify(error='Informe o título e ao menos uma questão.'), 400
-    if data.get('status') == 'publicada' and any(not q.get('enunciado') or sum(1 for a in q.get('alternativas', []) if a.get('correta')) != 1 for q in questoes):
+
+    if not titulo or not questoes:
+        return jsonify(error='Informe o título e ao menos uma questão.'), 400
+
+    if data.get('status') == 'publicada' and any(
+        not q.get('enunciado') or
+        sum(1 for a in q.get('alternativas', []) if a.get('correta')) != 1
+        for q in questoes
+    ):
         return jsonify(error='Cada questão precisa de enunciado e exatamente uma alternativa correta.'), 400
-    atividade = Atividade.query.filter_by(id=data.get('id'), professor_id=current_user.id).first() if data.get('id') else None
-    if data.get('id') and not atividade: return jsonify(error='Atividade não encontrada.'), 404
+
+    atividade = (
+        Atividade.query.filter_by(id=data.get('id'), professor_id=current_user.id).first()
+        if data.get('id') else None
+    )
+    if data.get('id') and not atividade:
+        return jsonify(error='Atividade não encontrada.'), 404
+
     if not atividade:
         atividade = Atividade(titulo=titulo, professor_id=current_user.id)
         db.session.add(atividade)
+        db.session.flush()
+
     atividade.titulo = titulo
     atividade.descricao = data.get('descricao', '')
-    atividade.status = StatusAtividade.PUBLICADA if data.get('status') == 'publicada' else StatusAtividade.RASCUNHO
-    atividade.questoes.clear()
-    for i, q in enumerate(questoes, 1):
-        questao = Questao(enunciado=q.get('enunciado', ''), ordem=i)
-        for j, a in enumerate(q.get('alternativas', []), 1):
-            if (a.get('texto') or '').strip():
-                questao.alternativas.append(Alternativa(texto=a['texto'].strip(), correta=bool(a.get('correta')), ordem=j))
-        atividade.questoes.append(questao)
+    atividade.status = (
+        StatusAtividade.PUBLICADA
+        if data.get('status') == 'publicada'
+        else StatusAtividade.RASCUNHO
+    )
+
+    existentes = {q.id: q for q in atividade.questoes}
+    ids_recebidos = {
+        int(q['id']) for q in questoes
+        if q.get('id') and str(q.get('id')).isdigit()
+    }
+    if any(qid not in existentes for qid in ids_recebidos):
+        db.session.rollback()
+        return jsonify(error='Uma das questões informadas não pertence a esta atividade.'), 400
+
+    # Remove questões que foram retiradas do formulário, preservando a integridade
+    # referencial ao apagar primeiro as respostas registradas para elas.
+    for qid, questao_existente in list(existentes.items()):
+        if qid not in ids_recebidos:
+            Resposta.query.filter_by(questao_id=qid).delete(synchronize_session=False)
+            db.session.delete(questao_existente)
+
+    for i, qdata in enumerate(questoes, 1):
+        qid = int(qdata['id']) if qdata.get('id') and str(qdata.get('id')).isdigit() else None
+        questao = existentes.get(qid) if qid else None
+        if questao is None:
+            questao = Questao(enunciado=qdata.get('enunciado', ''), ordem=i)
+            atividade.questoes.append(questao)
+            db.session.flush()
+        else:
+            questao.enunciado = qdata.get('enunciado', '')
+            questao.ordem = i
+
+        alternativas_existentes = {a.id: a for a in questao.alternativas}
+        alternativas_recebidas = [
+            a for a in (qdata.get('alternativas') or [])
+            if (a.get('texto') or '').strip()
+        ]
+        ids_alternativas = {
+            int(a['id']) for a in alternativas_recebidas
+            if a.get('id') and str(a.get('id')).isdigit()
+        }
+        if any(aid not in alternativas_existentes for aid in ids_alternativas):
+            db.session.rollback()
+            return jsonify(error='Uma das alternativas informadas não pertence à questão.'), 400
+
+        for aid, alternativa_existente in list(alternativas_existentes.items()):
+            if aid not in ids_alternativas:
+                Resposta.query.filter_by(alternativa_id=aid).delete(synchronize_session=False)
+                db.session.delete(alternativa_existente)
+
+        for j, adata in enumerate(alternativas_recebidas, 1):
+            aid = int(adata['id']) if adata.get('id') and str(adata.get('id')).isdigit() else None
+            alternativa = alternativas_existentes.get(aid) if aid else None
+            if alternativa is None:
+                alternativa = Alternativa(
+                    texto=adata['texto'].strip(),
+                    correta=bool(adata.get('correta')),
+                    ordem=j
+                )
+                questao.alternativas.append(alternativa)
+            else:
+                alternativa.texto = adata['texto'].strip()
+                alternativa.correta = bool(adata.get('correta'))
+                alternativa.ordem = j
+
     db.session.commit()
     return jsonify(ok=True, id=atividade.id)
 
-@app.route('/api/professor/atividades/<int:atividade_id>')
+
+@app.route('/api/professor/atividades/<int:atividade_id>', methods=['GET', 'DELETE'])
 @login_required
+@csrf.exempt
 def obter_atividade(atividade_id):
-    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
-    a = Atividade.query.filter_by(id=atividade_id, professor_id=current_user.id).first_or_404()
-    return jsonify(id=a.id, titulo=a.titulo, descricao=a.descricao, status=a.status.value,
-                   questoes=[{'enunciado':q.enunciado,'alternativas':[{'texto':x.texto,'correta':x.correta,'ordem':x.ordem} for x in q.alternativas]} for q in a.questoes])
+    if not _professor_required():
+        return jsonify(error='Acesso não autorizado.'), 403
+
+    a = Atividade.query.filter_by(
+        id=atividade_id, professor_id=current_user.id
+    ).first_or_404()
+
+    if request.method == 'DELETE':
+        # Com NO ACTION nas FKs do Supabase, remover primeiro todas as
+        # respostas ligadas às tentativas e às questões desta atividade.
+        tentativa_ids = [
+            t.id for t in Tentativa.query.filter_by(atividade_id=a.id).all()
+        ]
+        questao_ids = [q.id for q in a.questoes]
+
+        if tentativa_ids:
+            Resposta.query.filter(
+                Resposta.tentativa_id.in_(tentativa_ids)
+            ).delete(synchronize_session=False)
+
+        if questao_ids:
+            Resposta.query.filter(
+                Resposta.questao_id.in_(questao_ids)
+            ).delete(synchronize_session=False)
+
+        if tentativa_ids:
+            Tentativa.query.filter(
+                Tentativa.id.in_(tentativa_ids)
+            ).delete(synchronize_session=False)
+
+        # O relacionamento Atividade.questoes possui cascade ORM para
+        # remover questões e alternativas após as respostas.
+        db.session.delete(a)
+        db.session.commit()
+        return jsonify(ok=True)
+
+    return jsonify(
+        id=a.id,
+        titulo=a.titulo,
+        descricao=a.descricao,
+        status=a.status.value,
+        questoes=[
+            {
+                'id': q.id,
+                'enunciado': q.enunciado,
+                'alternativas': [
+                    {
+                        'id': x.id,
+                        'texto': x.texto,
+                        'correta': x.correta,
+                        'ordem': x.ordem
+                    }
+                    for x in q.alternativas
+                ]
+            }
+            for q in a.questoes
+        ]
+    )
+
+
+@app.route('/api/professor/questoes/<int:questao_id>', methods=['DELETE'])
+@login_required
+@csrf.exempt
+def excluir_questao(questao_id):
+    if not _professor_required():
+        return jsonify(error='Acesso não autorizado.'), 403
+
+    questao = (
+        Questao.query.join(Atividade)
+        .filter(
+            Questao.id == questao_id,
+            Atividade.professor_id == current_user.id
+        )
+        .first_or_404()
+    )
+    atividade = questao.atividade
+
+    # As respostas ligadas à questão deixam de compor o histórico após a exclusão.
+    Resposta.query.filter_by(questao_id=questao.id).delete(synchronize_session=False)
+    db.session.delete(questao)
+    db.session.flush()
+
+    for ordem, restante in enumerate(atividade.questoes, 1):
+        restante.ordem = ordem
+
+    db.session.commit()
+    return jsonify(ok=True)
+
 
 @app.route('/api/professor/desempenho/<int:atividade_id>')
 @login_required
@@ -290,6 +451,56 @@ def salvar_artigo():
     artigo=Artigo(titulo=titulo,conteudo=conteudo,status=Status.PUBLICADO if status == 'publicado' else Status.RASCUNHO,professor_id=current_user.id,modulo=modulo)
     db.session.add(artigo);db.session.commit()
     return jsonify(ok=True,id=artigo.id)
+
+@app.route('/api/professor/artigos/<int:artigo_id>', methods=['GET', 'PUT', 'DELETE'])
+@login_required
+@csrf.exempt
+def excluir_artigo(artigo_id):
+    if not _professor_required():
+        return jsonify(error='Acesso não autorizado.'), 403
+
+    artigo = Artigo.query.filter_by(
+        id=artigo_id,
+        professor_id=current_user.id
+    ).first_or_404()
+
+    if request.method == 'GET':
+        return jsonify(
+            id=artigo.id,
+            titulo=artigo.titulo,
+            conteudo=artigo.conteudo,
+            status=artigo.status.value,
+            modulo_id=artigo.modulo_id
+        )
+
+    if request.method == 'PUT':
+        data = request.get_json(silent=True) or {}
+        titulo = (data.get('titulo') or '').strip()
+        conteudo = data.get('conteudo') or ''
+        status = data.get('status', 'rascunho')
+        modulo_id = data.get('modulo_id')
+
+        if not titulo or not conteudo.strip():
+            return jsonify(error='Preencha o título e o conteúdo.'), 400
+        if status == 'publicado' and not modulo_id:
+            return jsonify(error='Selecione um módulo para publicar o artigo.'), 400
+
+        modulo = Modulo.query.get(int(modulo_id)) if modulo_id else None
+        if status == 'publicado' and not modulo:
+            return jsonify(error='Módulo inválido.'), 400
+
+        artigo.titulo = titulo
+        artigo.conteudo = conteudo
+        artigo.status = Status.PUBLICADO if status == 'publicado' else Status.RASCUNHO
+        artigo.modulo = modulo
+        db.session.commit()
+        return jsonify(ok=True, id=artigo.id)
+
+    # Artigos não possuem registros de respostas/tentativas dependentes.
+    # A exclusão não remove o módulo nem outros artigos do mesmo módulo.
+    db.session.delete(artigo)
+    db.session.commit()
+    return jsonify(ok=True)
 
 
 @app.route('/api/aluno/atividades/<int:atividade_id>/responder', methods=['POST'])

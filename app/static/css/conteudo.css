@@ -52,3 +52,18 @@
 .question-rich-content h3 {
     margin: 16px 0 10px;
 }
+
+/* Limita imagens de artigos e enunciados de atividades para evitar imagens gigantes */
+.article-body img,
+.question-rich-content img,
+.published-question-step img,
+.activity-question img {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 240px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 12px auto;
+  border-radius: 8px;
+}

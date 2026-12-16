@@ -169,3 +169,19 @@
 
 .teacher-welcome-photo{width:72px;height:72px;min-width:72px;border:3px solid #fff;box-shadow:0 5px 18px #1232}
 .teacher-welcome-photo img{object-fit:cover}
+
+/* Ações de exclusão de atividades e questões */
+.teacher-delete { color: #a12b35; }
+.teacher-card-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+
+/* Imagens inseridas nos editores do professor: tamanho moderado e responsivo */
+#articleEditor .ql-editor img,
+.question-rich .ql-editor img {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 240px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 12px auto;
+}
