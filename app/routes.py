@@ -1,6 +1,6 @@
 from app import app
 from app import db, csrf
-from app.models import Atividade, Questao, Alternativa, Tentativa, Resposta, Artigo, Modulo, Turma, Usuario
+from app.models import Atividade, Questao, Alternativa, Tentativa, Resposta, Artigo, Modulo, Usuario
 from app.models.atividade import StatusAtividade
 from app.models.artigo import Status
 from app.models.usuario import Usuario, Tipo
@@ -226,11 +226,7 @@ def salvar_atividade():
     atividade = Atividade.query.filter_by(id=data.get('id'), professor_id=current_user.id).first() if data.get('id') else None
     if data.get('id') and not atividade: return jsonify(error='Atividade não encontrada.'), 404
     if not atividade:
-        turma = Turma.query.first()
-        if not turma:
-            turma = Turma(nome='Turma geral', ano_letivo=2026, aluno_id=current_user.id)
-            db.session.add(turma); db.session.flush()
-        atividade = Atividade(titulo=titulo, professor_id=current_user.id, turma_id=turma.id)
+        atividade = Atividade(titulo=titulo, professor_id=current_user.id)
         db.session.add(atividade)
     atividade.titulo = titulo
     atividade.descricao = data.get('descricao', '')
