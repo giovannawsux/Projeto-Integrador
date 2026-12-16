@@ -14,7 +14,7 @@ csrf = CSRFProtect(app)
 migrate = Migrate(app, db)
 
 login_manager = LoginManager(app)
-login_manager.login_view = 'login' #caso seja necessario login.html futuramente
+login_manager.login_view = 'login_suap'
 
 from app import routes, models
 

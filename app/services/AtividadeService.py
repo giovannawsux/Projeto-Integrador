@@ -12,7 +12,6 @@ class AtividadeService:
             atividade = Atividade(
                 titulo=dados["titulo"],
                 descricao=dados.get("descricao"),
-                turma_id=dados["turma_id"],
                 professor_id=professor_id,
                 status="rascunho"
             )

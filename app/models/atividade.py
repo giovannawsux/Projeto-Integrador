@@ -24,14 +24,7 @@ class Atividade(db.Model):
         nullable=False
     )
 
-    turma_id = db.Column(
-        db.Integer,
-        db.ForeignKey("turma.id"),
-        nullable=False
-    )
-
     professor = db.relationship("Usuario")
-    turma = db.relationship("Turma")
 
     questoes = db.relationship(
         "Questao",
