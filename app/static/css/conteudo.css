@@ -23,3 +23,32 @@
 .published-question-step h4{font-size:15px;line-height:1.7;margin:0 0 18px;color:#263c2f}
 .published-quiz-nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
 .published-quiz-nav button:disabled{opacity:.45;cursor:not-allowed}
+
+.question-statement {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.question-rich-content {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.question-rich-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 16px auto;
+    border-radius: 10px;
+}
+
+.question-rich-content p {
+    margin-bottom: 12px;
+}
+
+.question-rich-content h1,
+.question-rich-content h2,
+.question-rich-content h3 {
+    margin: 16px 0 10px;
+}
