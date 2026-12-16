@@ -1,74 +1,431 @@
 {% extends "base.html" %}
+
 {% block titulo %}Atividades | Entrelinhas{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/conteudo.css') }}">{% endblock %}
-{% block faixa_superior %}{% endblock %}{% block cabecalho %}{% endblock %}{% block rodape %}{% endblock %}
+
+{% block estilos %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/conteudo.css') }}">
+{% endblock %}
+
+{% block faixa_superior %}{% endblock %}
+{% block cabecalho %}{% endblock %}
+{% block rodape %}{% endblock %}
+
 {% block scripts %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-  const form = document.getElementById("activitiesForm");
-  const resultado = document.getElementById("activitiesResult");
-  const respostas = { q1: "b", q2: "a", q3: "c" };
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    let acertos = 0, respondidas = 0;
-    Object.keys(respostas).forEach(function (questao) {
-      const marcada = form.querySelector('input[name="' + questao + '"]:checked');
-      const feedback = document.getElementById("feedback-" + questao);
-      feedback.className = "activity-feedback visible";
-      if (!marcada) { feedback.classList.add("incorrect"); feedback.textContent = "Você ainda não respondeu esta questão."; return; }
-      respondidas++;
-      if (marcada.value === respostas[questao]) { acertos++; feedback.classList.add("correct"); feedback.textContent = "Resposta correta! Muito bem."; }
-      else { feedback.classList.add("incorrect"); feedback.textContent = "Não é essa alternativa. Releia o trecho e observe a intenção predominante."; }
-    });
-    resultado.hidden = false;
-    resultado.textContent = "Você acertou " + acertos + " de " + respondidas + " questão(ões) respondida(s). Revise os comentários e tente novamente quando quiser.";
-    resultado.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  });
-  form.addEventListener("reset", function () {
-    document.querySelectorAll(".activity-feedback").forEach(function (item) { item.className = "activity-feedback"; item.textContent = ""; });
-    resultado.hidden = true; resultado.textContent = "";
-  });
+    const form = document.getElementById("activitiesForm");
+    const resultado = document.getElementById("activitiesResult");
+
+    if (form) {
+        const respostas = {
+            q1: "b",
+            q2: "a",
+            q3: "c"
+        };
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            let acertos = 0;
+            let respondidas = 0;
+
+            Object.keys(respostas).forEach(function (questao) {
+                const marcada = form.querySelector(
+                    'input[name="' + questao + '"]:checked'
+                );
+
+                const feedback = document.getElementById(
+                    "feedback-" + questao
+                );
+
+                feedback.className = "activity-feedback visible";
+
+                if (!marcada) {
+                    feedback.classList.add("incorrect");
+                    feedback.textContent =
+                        "Você ainda não respondeu esta questão.";
+                    return;
+                }
+
+                respondidas++;
+
+                if (marcada.value === respostas[questao]) {
+                    acertos++;
+                    feedback.classList.add("correct");
+                    feedback.textContent =
+                        "Resposta correta! Muito bem.";
+                } else {
+                    feedback.classList.add("incorrect");
+                    feedback.textContent =
+                        "Não é essa alternativa. Releia o trecho e observe a intenção predominante.";
+                }
+            });
+
+            resultado.hidden = false;
+            resultado.textContent =
+                "Você acertou " + acertos + " de " + respondidas +
+                " questão(ões) respondida(s). Revise os comentários e tente novamente quando quiser.";
+
+            resultado.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest"
+            });
+        });
+
+        form.addEventListener("reset", function () {
+            document.querySelectorAll(".activity-feedback").forEach(function (item) {
+                item.className = "activity-feedback";
+                item.textContent = "";
+            });
+
+            resultado.hidden = true;
+            resultado.textContent = "";
+        });
+    }
 });
 
-document.addEventListener('DOMContentLoaded', function(){
-  document.querySelectorAll('.published-activity-form').forEach(form=>{
-    const steps=[...form.querySelectorAll('.published-question-step')];
-    let current=0;
-    const currentLabel=form.querySelector('.quiz-current');
-    const progress=form.querySelector('.quiz-progress span');
-    const prev=form.querySelector('.quiz-prev'),next=form.querySelector('.quiz-next'),submit=form.querySelector('.quiz-submit');
-    function showStep(index){
-      current=Math.max(0,Math.min(index,steps.length-1));
-      steps.forEach((step,i)=>step.hidden=i!==current);
-      currentLabel.textContent=String(current+1);
-      progress.style.width=((current+1)/steps.length*100)+'%';
-      prev.disabled=current===0;
-      next.hidden=current===steps.length-1;
-      submit.hidden=current!==steps.length-1;
-    }
-    prev.addEventListener('click',()=>showStep(current-1));
-    next.addEventListener('click',()=>showStep(current+1));
-    showStep(0);
-  });
-  document.querySelectorAll('.published-activity-form').forEach(form=>form.addEventListener('submit',async event=>{
-    event.preventDefault();const id=form.dataset.activity;const answers={};form.querySelectorAll('input[type=radio]:checked').forEach(input=>answers[input.name.slice(1)]=Number(input.value));
-    try{const response=await fetch(`/api/aluno/atividades/${id}/responder`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({respostas:answers})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Não foi possível registrar as respostas.');
-      data.detalhes.forEach(item=>{const box=document.getElementById(`published-feedback-${id}-${item.questao_id}`);box.className='activity-feedback visible '+(item.correta?'correct':'incorrect');box.textContent=item.correta?'Resposta correta!':`Resposta incorreta. A resposta correta é: ${item.resposta_correta}`});
-      const result=form.querySelector('.published-result');result.hidden=false;result.textContent=`Resultado: ${data.acertos} de ${data.total} acertos (${data.percentual}%). Tentativa ${data.tentativa}.`;
-    }catch(error){alert(error.message)}
-  }));
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Navegação entre as questões
+    document.querySelectorAll(".published-activity-form").forEach(form => {
+
+        const steps = [
+            ...form.querySelectorAll(".published-question-step")
+        ];
+
+        if (!steps.length) return;
+
+        let current = 0;
+
+        const currentLabel = form.querySelector(".quiz-current");
+        const progress = form.querySelector(".quiz-progress span");
+
+        const prev = form.querySelector(".quiz-prev");
+        const next = form.querySelector(".quiz-next");
+        const submit = form.querySelector(".quiz-submit");
+
+        function showStep(index) {
+            current = Math.max(
+                0,
+                Math.min(index, steps.length - 1)
+            );
+
+            steps.forEach((step, i) => {
+                step.hidden = i !== current;
+            });
+
+            currentLabel.textContent = String(current + 1);
+
+            progress.style.width =
+                ((current + 1) / steps.length * 100) + "%";
+
+            prev.disabled = current === 0;
+            next.hidden = current === steps.length - 1;
+            submit.hidden = current !== steps.length - 1;
+        }
+
+        prev.addEventListener("click", () => {
+            showStep(current - 1);
+        });
+
+        next.addEventListener("click", () => {
+            showStep(current + 1);
+        });
+
+        showStep(0);
+    });
+
+    // Envio das respostas
+    document.querySelectorAll(".published-activity-form").forEach(form => {
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const id = form.dataset.activity;
+            const answers = {};
+
+            form.querySelectorAll('input[type="radio"]:checked')
+                .forEach(input => {
+                    answers[input.name.slice(1)] = Number(input.value);
+                });
+
+            try {
+                const response = await fetch(
+                    `/api/aluno/atividades/${id}/responder`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            respostas: answers
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || "Não foi possível registrar as respostas."
+                    );
+                }
+
+                data.detalhes.forEach(item => {
+
+                    const box = document.getElementById(
+                        `published-feedback-${id}-${item.questao_id}`
+                    );
+
+                    box.className =
+                        "activity-feedback visible " +
+                        (item.correta ? "correct" : "incorrect");
+
+                    box.textContent = item.correta
+                        ? "Resposta correta!"
+                        : `Resposta incorreta. A resposta correta é: ${item.resposta_correta}`;
+                });
+
+                const result = form.querySelector(".published-result");
+
+                result.hidden = false;
+
+                result.textContent =
+                    `Resultado: ${data.acertos} de ${data.total} acertos ` +
+                    `(${data.percentual}%). Tentativa ${data.tentativa}.`;
+
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    });
 });
 </script>
 {% endblock %}
+
+
 {% block pagina %}
-<main class="content-page"><div class="content-wrap"><nav class="content-nav"><a class="content-back" href="{{ url_for('aluno') }}">← Voltar à área do aluno</a><span class="content-eyebrow">Prática de aprendizagem</span></nav>
-<header class="content-hero"><span class="content-eyebrow">Vamos praticar?</span><h1>Atividades e desafios</h1><p>Leia os trechos com atenção e identifique a sequência textual predominante. Mais importante do que decorar conceitos é observar como cada texto constrói seus sentidos.</p></header>
-{% if atividades_publicadas %}<section class="content-panel published-activities"><span class="content-section-number">PUBLICADAS PELOS PROFESSORES</span><h2>Atividades publicadas</h2><p>Responda às questões e receba o resultado imediatamente. Você pode refazer uma atividade quando quiser.</p>{% for atividade in atividades_publicadas %}<article class="published-activity"><h3>{{ atividade.titulo }}</h3><p>{{ atividade.descricao or '' }}</p><small>Por {{ atividade.professor.username }} · {{ atividade.questoes|length }} questão(ões) · {{ historico[atividade.id]|length }} tentativa(s)</small>{% if historico[atividade.id] %}<p class="student-history">Última tentativa: {{ historico[atividade.id][-1].pontuacao|round|int }}% de aproveitamento. Você pode refazer abaixo.</p>{% endif %}<form class="published-activity-form" data-activity="{{ atividade.id }}">
-<div class="published-quiz-head"><span class="quiz-kicker">ATIVIDADE · {{ loop.index }}</span><strong>Questão <span class="quiz-current">1</span> de {{ atividade.questoes|length }}</strong></div>
-<div class="quiz-progress"><span style="width: {{ (100 / (atividade.questoes|length))|round }}%"></span></div>
-{% for q in atividade.questoes %}<section class="activity-question published-question-step" {% if not loop.first %}hidden{% endif %} data-step="{{ loop.index0 }}"><h4>{{ loop.index }}. {{ q.enunciado|striptags }}</h4>{% for alt in q.alternativas %}<label class="activity-option"><input type="radio" name="q{{ q.id }}" value="{{ alt.id }}"><span>{{ alt.texto|striptags }}</span></label>{% endfor %}<div class="activity-feedback" id="published-feedback-{{ atividade.id }}-{{ q.id }}"></div></section>{% endfor %}
-<div class="published-quiz-nav"><button class="content-button secondary quiz-prev" type="button" disabled>← Anterior</button><button class="content-button quiz-next" type="button">Próxima questão →</button><button class="content-button activity-submit quiz-submit" type="submit" hidden>Responder atividade</button></div>
-<div class="content-callout published-result" hidden></div></form></article>{% endfor %}</section>{% endif %}
-<aside class="content-aside"><span class="aside-label">ANTES DE RESPONDER</span><h2>Uma estratégia de leitura</h2><ul><li>Leia o trecho inteiro, não apenas uma palavra.</li><li>Observe se há ações acontecendo em sequência.</li><li>Procure características, detalhes e sensações.</li><li>Identifique a intenção predominante do texto.</li></ul><div class="content-callout">Um mesmo trecho pode apresentar mais de uma sequência. A questão é perceber qual delas se destaca naquele contexto.</div><div class="content-actions"><a class="content-button secondary" href="{{ url_for('sNarrativa') }}">Rever narrativa</a><a class="content-button secondary" href="{{ url_for('sDescritiva') }}">Rever descrição</a></div></aside></div>
-<footer class="content-footer"><span><strong>Entrelinhas</strong> · Projeto acadêmico do IFRN</span><span>INFO3M · Língua Portuguesa e Literatura III</span></footer></div></main>
+
+<main class="content-page">
+    <div class="content-wrap">
+
+        <nav class="content-nav">
+            <a class="content-back" href="{{ url_for('aluno') }}">
+                ← Voltar à área do aluno
+            </a>
+
+            <span class="content-eyebrow">
+                Prática de aprendizagem
+            </span>
+        </nav>
+
+        <header class="content-hero">
+            <span class="content-eyebrow">Vamos praticar?</span>
+
+            <h1>Atividades e desafios</h1>
+
+            <p>
+                Leia os trechos com atenção e identifique a sequência textual predominante.
+                Mais importante do que decorar conceitos é observar como cada texto constrói seus sentidos.
+            </p>
+        </header>
+
+        {% if atividades_publicadas %}
+
+        <section class="content-panel published-activities">
+
+            <span class="content-section-number">
+                PUBLICADAS PELOS PROFESSORES
+            </span>
+
+            <h2>Atividades publicadas</h2>
+
+            <p>
+                Responda às questões e receba o resultado imediatamente.
+                Você pode refazer uma atividade quando quiser.
+            </p>
+
+            {% for atividade in atividades_publicadas %}
+
+            <article class="published-activity">
+
+                <h3>{{ atividade.titulo }}</h3>
+
+                <p>{{ atividade.descricao or '' }}</p>
+
+                <small>
+                    Por {{ atividade.professor.username }}
+                    · {{ atividade.questoes|length }} questão(ões)
+                    · {{ historico[atividade.id]|length }} tentativa(s)
+                </small>
+
+                {% if historico[atividade.id] %}
+
+                <p class="student-history">
+                    Última tentativa:
+                    {{ historico[atividade.id][-1].pontuacao|round|int }}%
+                    de aproveitamento. Você pode refazer abaixo.
+                </p>
+
+                {% endif %}
+
+                <form
+                    class="published-activity-form"
+                    data-activity="{{ atividade.id }}"
+                >
+
+                    <div class="published-quiz-head">
+
+                        <span class="quiz-kicker">
+                            ATIVIDADE · {{ loop.index }}
+                        </span>
+
+                        <strong>
+                            Questão
+                            <span class="quiz-current">1</span>
+                            de {{ atividade.questoes|length }}
+                        </strong>
+
+                    </div>
+
+                    <div class="quiz-progress">
+                        <span style="width: {{ (100 / (atividade.questoes|length))|round }}%"></span>
+                    </div>
+
+                    {% for q in atividade.questoes %}
+
+                    <section
+                        class="activity-question published-question-step"
+                        {% if not loop.first %}hidden{% endif %}
+                        data-step="{{ loop.index0 }}"
+                    >
+
+                        <!-- ENUNCIADO COM SUPORTE A HTML DO QUILL -->
+
+                        <div class="question-statement">
+
+                            <h4>{{ loop.index }}.</h4>
+
+                            <div class="question-rich-content">
+                                {{ q.enunciado|safe }}
+                            </div>
+
+                        </div>
+
+                        <!-- ALTERNATIVAS -->
+
+                        {% for alt in q.alternativas %}
+
+                        <label class="activity-option">
+
+                            <input
+                                type="radio"
+                                name="q{{ q.id }}"
+                                value="{{ alt.id }}"
+                            >
+
+                            <span>
+                                {{ alt.texto|safe }}
+                            </span>
+
+                        </label>
+
+                        {% endfor %}
+
+                        <div
+                            class="activity-feedback"
+                            id="published-feedback-{{ atividade.id }}-{{ q.id }}"
+                        ></div>
+
+                    </section>
+
+                    {% endfor %}
+
+                    <div class="published-quiz-nav">
+
+                        <button
+                            class="content-button secondary quiz-prev"
+                            type="button"
+                            disabled
+                        >
+                            ← Anterior
+                        </button>
+
+                        <button
+                            class="content-button quiz-next"
+                            type="button"
+                        >
+                            Próxima questão →
+                        </button>
+
+                        <button
+                            class="content-button activity-submit quiz-submit"
+                            type="submit"
+                            hidden
+                        >
+                            Responder atividade
+                        </button>
+
+                    </div>
+
+                    <div class="content-callout published-result" hidden></div>
+
+                </form>
+
+            </article>
+
+            {% endfor %}
+
+        </section>
+
+        {% endif %}
+
+        <aside class="content-aside">
+
+            <span class="aside-label">ANTES DE RESPONDER</span>
+
+            <h2>Uma estratégia de leitura</h2>
+
+            <ul>
+                <li>Leia o trecho inteiro, não apenas uma palavra.</li>
+                <li>Observe se há ações acontecendo em sequência.</li>
+                <li>Procure características, detalhes e sensações.</li>
+                <li>Identifique a intenção predominante do texto.</li>
+            </ul>
+
+            <div class="content-callout">
+                Um mesmo trecho pode apresentar mais de uma sequência.
+                A questão é perceber qual delas se destaca naquele contexto.
+            </div>
+
+            <div class="content-actions">
+
+                <a class="content-button secondary" href="{{ url_for('sNarrativa') }}">
+                    Rever narrativa
+                </a>
+
+                <a class="content-button secondary" href="{{ url_for('sDescritiva') }}">
+                    Rever descrição
+                </a>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+    <footer class="content-footer">
+
+        <span>
+            <strong>Entrelinhas</strong> · Projeto acadêmico do IFRN
+        </span>
+
+        <span>
+            INFO3M · Língua Portuguesa e Literatura III
+        </span>
+
+    </footer>
+
+</main>
+
 {% endblock %}
