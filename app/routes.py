@@ -1,16 +1,18 @@
 from app import app
 from app import db, csrf
-from app.models import Atividade, Questao, Alternativa, Tentativa, Resposta, Artigo, Modulo, Usuario
+from app.models import Atividade, Questao, Alternativa, Tentativa, Resposta, Artigo, Modulo, Turma, Usuario
 from app.models.atividade import StatusAtividade
 from app.models.artigo import Status
 from app.models.usuario import Usuario, Tipo
-from flask import current_app, render_template, redirect, flash, request, url_for, session, abort
+from flask import current_app, render_template, redirect, flash, request, url_for, session
 from app.services.AuthenticationService import AuthenticationService
 from app.services.SuapAuthenticationService import SuapAuthenticationService
 from flask_login import login_required, current_user, login_user
 from secrets import token_urlsafe
 from hmac import compare_digest
 from urllib.parse import urljoin
+
+
 
 @app.route('/')
 def index():
@@ -63,7 +65,7 @@ def encerrar_teste_professor():
 @login_required
 def professor():
     if current_user.tipo != Tipo.PROFESSOR:
-        abort(403)
+        return redirect(url_for('aluno'))
     from datetime import datetime
     atividades = Atividade.query.filter(Atividade.professor_id == current_user.id, Atividade.titulo != 'Questões sobre descrição e narração').order_by(Atividade.id.desc()).all()
     artigos = Artigo.query.filter_by(professor_id=current_user.id).order_by(Artigo.id.desc()).all()
@@ -80,56 +82,40 @@ def professor():
 @app.route('/aluno')
 @login_required
 def aluno():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     access_token = session.get('suap_access_token')
     dados = SuapAuthenticationService.eu(access_token) if access_token else (session.get('suap_dados') or {})
     nome = dados.get('nome_usual') or current_user.username
+    atividades_publicadas = Atividade.query.filter_by(status=StatusAtividade.PUBLICADA).order_by(Atividade.id.desc()).all()
+    artigos_publicados = Artigo.query.filter_by(status=Status.PUBLICADO).order_by(Artigo.id.desc()).all()
     foto = dados.get('url_foto_75x100') or dados.get('url_foto') or dados.get('foto')
     foto_url = urljoin(current_app.config['SUAP_URL'] + '/', foto) if foto else None
     return render_template('aluno.html', nome_aluno=nome, foto_url=foto_url)
 
 @app.route('/sequencias')
-@login_required
 def sequencias():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     return render_template('sequencias.html', titulo='O que são sequências textuais?', modulo='01')
 
 @app.route('/analise-producoes')
-@login_required
 def analise_producoes():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     return render_template('analise_producoes.html', titulo='Análise das produções dos alunos', modulo='04')
 
 @app.route('/artigos')
 @login_required
 def artigos():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     publicados = Artigo.query.filter_by(status=Status.PUBLICADO).order_by(Artigo.id.desc()).all()
     return render_template('artigos.html', artigos=publicados, titulo='Artigos', modulo='06')
 
 @app.route('/sNarrativa')
-@login_required
 def sNarrativa():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     return render_template('sNarrativa.html')
 
 @app.route('/sDescritiva')
-@login_required
 def sDescritiva():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     return render_template('sDescritiva.html')
 
 @app.route('/atividades')
 @login_required
 def atividades():
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     publicadas = Atividade.query.filter_by(status=StatusAtividade.PUBLICADA).order_by(Atividade.id.desc()).all()
     historico = {a.id: Tentativa.query.filter_by(atividade_id=a.id, aluno_id=current_user.id).order_by(Tentativa.id.desc()).all() for a in publicadas}
     return render_template('atividades.html', atividades_publicadas=publicadas, historico=historico)
@@ -137,8 +123,6 @@ def atividades():
 @app.route('/artigo/<int:artigo_id>')
 @login_required
 def visualizar_artigo(artigo_id):
-    if current_user.tipo != Tipo.ALUNO:
-        abort(403)
     artigo = Artigo.query.filter_by(id=artigo_id, status=Status.PUBLICADO).first_or_404()
     return render_template('artigo.html', artigo=artigo)
 
@@ -225,12 +209,14 @@ def suap_eu():
 # APIs da área do professor
 from flask import jsonify
 
+def _professor_required():
+    return current_user.is_authenticated and current_user.tipo == Tipo.PROFESSOR
 
 @app.route('/api/professor/atividades', methods=['POST'])
+@login_required
 @csrf.exempt
 def salvar_atividade():
-    if current_user.tipo != Tipo.PROFESSOR:
-        abort(403)
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
     data = request.get_json(silent=True) or {}
     titulo = (data.get('titulo') or '').strip()
     questoes = data.get('questoes') or []
@@ -240,7 +226,11 @@ def salvar_atividade():
     atividade = Atividade.query.filter_by(id=data.get('id'), professor_id=current_user.id).first() if data.get('id') else None
     if data.get('id') and not atividade: return jsonify(error='Atividade não encontrada.'), 404
     if not atividade:
-        atividade = Atividade(titulo=titulo, professor_id=current_user.id)
+        turma = Turma.query.first()
+        if not turma:
+            turma = Turma(nome='Turma geral', ano_letivo=2026, aluno_id=current_user.id)
+            db.session.add(turma); db.session.flush()
+        atividade = Atividade(titulo=titulo, professor_id=current_user.id, turma_id=turma.id)
         db.session.add(atividade)
     atividade.titulo = titulo
     atividade.descricao = data.get('descricao', '')
@@ -256,18 +246,17 @@ def salvar_atividade():
     return jsonify(ok=True, id=atividade.id)
 
 @app.route('/api/professor/atividades/<int:atividade_id>')
+@login_required
 def obter_atividade(atividade_id):
-    if current_user.tipo != Tipo.PROFESSOR:
-        abort(403)
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
     a = Atividade.query.filter_by(id=atividade_id, professor_id=current_user.id).first_or_404()
     return jsonify(id=a.id, titulo=a.titulo, descricao=a.descricao, status=a.status.value,
                    questoes=[{'enunciado':q.enunciado,'alternativas':[{'texto':x.texto,'correta':x.correta,'ordem':x.ordem} for x in q.alternativas]} for q in a.questoes])
 
 @app.route('/api/professor/desempenho/<int:atividade_id>')
-
+@login_required
 def desempenho_atividade(atividade_id):
-    if current_user.tipo != Tipo.PROFESSOR:
-        abort(403)
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'), 403
     a = Atividade.query.filter_by(id=atividade_id, professor_id=current_user.id).first_or_404()
     tentativas = Tentativa.query.filter_by(atividade_id=a.id).all()
     respostas = Resposta.query.join(Tentativa, Resposta.tentativa_id == Tentativa.id).filter(Tentativa.atividade_id==a.id).all()
@@ -280,10 +269,10 @@ def desempenho_atividade(atividade_id):
     return jsonify(titulo=a.titulo,alunos=len({t.aluno_id for t in tentativas}),respostas=total,acerto=round(certos*100/total) if total else 0,questoes=questoes)
 
 @app.route('/api/professor/modulos', methods=['POST'])
+@login_required
 @csrf.exempt
 def criar_modulo():
-    if current_user.tipo != Tipo.PROFESSOR:
-        abort(403)
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'),403
     nome=(request.get_json(silent=True) or {}).get('nome','').strip()
     if not nome: return jsonify(error='Informe o nome do módulo.'),400
     modulo=Modulo.query.filter_by(nome=nome).first()
@@ -291,10 +280,10 @@ def criar_modulo():
     return jsonify(id=modulo.id,nome=modulo.nome)
 
 @app.route('/api/professor/artigos', methods=['POST'])
+@login_required
 @csrf.exempt
 def salvar_artigo():
-    if current_user.tipo != Tipo.PROFESSOR: 
-        abort(403)
+    if not _professor_required(): return jsonify(error='Acesso não autorizado.'),403
     data=request.get_json(silent=True) or {}
     titulo=(data.get('titulo') or '').strip(); conteudo=data.get('conteudo') or ''
     status=data.get('status','rascunho'); modulo_id=data.get('modulo_id')
