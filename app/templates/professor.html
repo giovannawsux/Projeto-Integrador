@@ -35,4 +35,4 @@ $('#articleForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/prof
 $$('[data-performance]').forEach(b=>b.onclick=async()=>{let d=await (await fetch('/api/professor/desempenho/'+b.dataset.performance)).json();let box=$('#performanceDetail');box.hidden=false;box.innerHTML=`<h3>${d.titulo}</h3><div class="teacher-stats"><article><span>Alunos participantes</span><strong>${d.alunos}</strong></article><article><span>Respostas</span><strong>${d.respostas}</strong></article><article><span>Acertos gerais</span><strong>${d.acerto}%</strong></article></div>`+d.questoes.map(q=>`<div class="teacher-list-row"><div><strong>Questão ${q.ordem}</strong><small>${q.respondidas} respostas · ${q.alunos_acertaram} alunos acertaram</small></div><span>${q.acerto}% acertos / ${q.erro}% erros</span></div>`).join('')});
 if(!$('#questionsContainer').children.length)addQuestion();
 </script>
-{% endblock %}
+{% endblock %}v
