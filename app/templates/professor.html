@@ -1,44 +1,661 @@
 {% extends "base.html" %}
-{% block titulo %}Área do professor | Entrelinhas{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{{ url_for('static', filename='css/aluno.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/professor.css') }}"><link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">{% endblock %}
-{% block faixa_superior %}{% endblock %}{% block cabecalho %}{% endblock %}{% block rodape %}{% endblock %}
-{% block pagina %}
-<div class="student-page teacher-page"><div class="student-wrap">
-{% if modo_teste %}<div style="padding:12px 16px;margin:12px 0;background:#fff4d6;border:1px solid #e7c66a;border-radius:10px;color:#684b00">Modo de teste: você está visualizando a área do professor com uma conta demonstrativa. <a href="{{ url_for('encerrar_teste_professor') }}" style="font-weight:700;text-decoration:underline">Voltar à minha conta de aluno</a></div>{% endif %}
-<header class="student-topbar"><a class="student-brand" href="{{ url_for('index') }}"><span class="student-brand-mark">En</span><span class="student-brand-text"><strong>Entrelinhas</strong><small>Área do professor</small></span></a><div class="student-top-actions"><a class="teacher-profile-link" href="#perfil" data-view="perfil">Meu perfil</a><a class="student-logout" href="{{ url_for('logout') }}">Sair</a></div></header>
-<section class="student-welcome"><div class="welcome-content"><span class="student-kicker">{% if hora < 12 %}Bom dia{% elif hora < 18 %}Boa tarde{% else %}Boa noite{% endif %}, professor(a)</span><h1>Olá, {{ nome_professor or 'professor(a)' }}!</h1><p>Organize suas atividades, acompanhe a aprendizagem da turma e compartilhe novos conteúdos.</p></div><div class="teacher-welcome-photo">{% if foto_url %}<img src="{{ foto_url }}" alt="Foto do professor">{% else %}<span>{{ (nome_professor or 'P')[:1]|upper }}</span>{% endif %}</div></section>
-<nav class="teacher-nav"><button class="selected" data-view="inicio">Visão geral</button><button data-view="atividades">Minhas atividades</button><button data-view="desempenho">Desempenho por questões</button><button data-view="artigos">Meus artigos</button><button data-view="perfil">Meu perfil</button></nav>
-<main class="teacher-content">
-<section class="teacher-view active" id="view-inicio"><div class="student-section-heading"><div><h2>Seu espaço de ensino</h2><p>Um resumo direto do que está acontecendo.</p></div><button class="teacher-primary" data-view="nova-atividade">Criar atividade</button></div><div class="teacher-stats"><article><span>Atividades criadas</span><strong>{{ atividades|length }}</strong></article><article><span>Atividades publicadas</span><strong>{{ atividades|selectattr('status.value','equalto','publicada')|list|length }}</strong></article><article><span>Artigos publicados</span><strong>{{ artigos|selectattr('status.value','equalto','publicado')|list|length }}</strong></article></div><div class="teacher-panel"><h3>Atividades recentes</h3>{% for a in atividades[:5] %}<div class="teacher-list-row"><div><strong>{{ a.titulo }}</strong><small>{{ a.questoes|length }} questão(ões)</small></div><span class="teacher-status">{{ 'Publicada' if a.status.value=='publicada' else 'Rascunho' }}</span><button class="teacher-link" data-edit="{{ a.id }}">Editar</button><button class="teacher-link teacher-delete" data-delete-activity="{{ a.id }}">Excluir</button></div>{% else %}<p class="teacher-empty">Você ainda não criou atividades.</p>{% endfor %}</div></section>
-<section class="teacher-view" id="view-atividades"><div class="student-section-heading"><div><h2>Minhas atividades</h2><p>Edite uma atividade existente ou crie uma nova.</p></div><button class="teacher-primary" data-view="nova-atividade">Criar atividade</button></div><div class="teacher-card-grid">{% for a in atividades %}<article class="teacher-card"><span class="teacher-status">{{ 'Publicada' if a.status.value=='publicada' else 'Rascunho' }}</span><h3>{{ a.titulo }}</h3><p>{{ a.questoes|length }} questão(ões)</p><small>Por {{ nome_professor or 'Professor(a)' }}</small><div class="teacher-card-actions"><button class="teacher-link" data-edit="{{ a.id }}">Editar atividade</button><button class="teacher-link teacher-delete" data-delete-activity="{{ a.id }}">Excluir atividade</button></div></article>{% else %}<p class="teacher-empty">Nenhuma atividade cadastrada.</p>{% endfor %}</div></section>
-<section class="teacher-view" id="view-nova-atividade"><div class="student-section-heading"><div><h2 id="activityHeading">Criar atividade</h2><p>Escreva o enunciado e adicione quantas questões forem necessárias.</p></div></div><form id="activityForm" class="teacher-panel"><input type="hidden" id="activityId"><label>Título da atividade<input id="activityTitle" required maxlength="150"></label><label>Situação<select id="activityStatus"><option value="rascunho">Salvar como rascunho</option><option value="publicada">Publicar atividade</option></select></label><label>Orientações<textarea id="activityDescription" rows="2"></textarea></label><div id="questionsContainer"></div><button type="button" class="teacher-secondary" id="addQuestion">+ Adicionar questão</button><div class="teacher-form-actions"><button class="teacher-primary" type="submit">Salvar atividade</button><button class="teacher-secondary" type="button" id="cancelEdit">Cancelar</button></div></form></section>
-<section class="teacher-view" id="view-desempenho"><div class="student-section-heading"><div><h2>Desempenho por questões</h2><p>Selecione uma atividade para consultar os resultados registrados.</p></div></div><div class="teacher-card-grid" id="performanceActivities">{% for a in atividades if a.status.value=='publicada' %}<button class="teacher-card performance-choice" data-performance="{{ a.id }}"><strong>{{ a.titulo }}</strong><small>{{ a.questoes|length }} questão(ões)</small><span>Ver desempenho →</span></button>{% else %}<p class="teacher-empty">Publique uma atividade para acompanhar seu desempenho.</p>{% endfor %}</div><div id="performanceDetail" class="teacher-panel" hidden></div></section>
-<section class="teacher-view" id="view-artigos"><div class="student-section-heading"><div><h2>Meus artigos</h2><p>Organize seus textos em módulos de aprendizagem.</p></div><button class="teacher-primary" data-view="novo-artigo">Criar novo artigo</button></div><div class="teacher-card-grid"><article class="teacher-card"><h3>Artigos publicados</h3><strong>{{ artigos|selectattr('status.value','equalto','publicado')|list|length }}</strong></article><article class="teacher-card"><h3>Meus rascunhos</h3><strong>{{ artigos|selectattr('status.value','equalto','rascunho')|list|length }}</strong></article><article class="teacher-card" role="button" tabindex="0" data-view="novo-artigo"><h3>＋ Criar novo artigo</h3><p>Escreva e escolha o módulo de publicação.</p></article></div><div class="teacher-card-grid">{% for art in artigos %}<article class="teacher-card"><span class="teacher-status">{{ 'Publicado' if art.status.value=='publicado' else 'Rascunho' }}</span><h3>{{ art.titulo }}</h3><small>{{ art.modulo.nome if art.modulo else 'Sem módulo' }}</small><div class="teacher-card-actions"><button type="button" class="teacher-link" data-edit-article="{{ art.id }}">Editar artigo</button><button type="button" class="teacher-link teacher-delete" data-delete-article="{{ art.id }}">Excluir artigo</button></div></article>{% endfor %}</div></section>
-<section class="teacher-view" id="view-novo-artigo"><h2 id="articleHeading">Criar novo artigo</h2><form class="teacher-panel" id="articleForm"><input type="hidden" id="articleId"><label>Título<input id="articleTitle" required></label><label>Módulo<select id="articleModule"><option value="">Selecione um módulo</option>{% for m in modulos %}<option value="{{ m.id }}">{{ m.nome }}</option>{% endfor %}</select></label><div class="teacher-inline"><input id="newModuleName" placeholder="Nome de um novo módulo"><button class="teacher-secondary" type="button" id="createModule">Criar módulo</button></div><label>Conteúdo</label><div id="articleEditor"></div><label>Situação<select id="articleStatus"><option value="rascunho">Salvar como rascunho</option><option value="publicado">Publicar artigo</option></select></label><div class="teacher-card-actions"><button class="teacher-primary" type="submit" id="saveArticleButton">Salvar artigo</button><button class="teacher-secondary" type="button" id="cancelArticleEdit">Cancelar</button></div></form></section>
-<section class="teacher-view" id="view-perfil"><h2>Meu perfil</h2><div class="teacher-panel teacher-profile"><div class="teacher-welcome-photo">{% if foto_url %}<img src="{{ foto_url }}" alt="Foto do SUAP">{% else %}<span>{{ (nome_professor or 'P')[:1]|upper }}</span>{% endif %}</div><div><h3>{{ nome_professor or current_user.username }}</h3><p>Foto e dados obtidos do SUAP quando disponibilizados pela conta.</p><dl><dt>Usuário</dt><dd>{{ current_user.username }}</dd><dt>E-mail</dt><dd>{{ current_user.email }}</dd><dt>Matrícula</dt><dd>{{ current_user.matricula }}</dd></dl></div></div></section>
-</main><footer class="student-footer"><span><strong>Entrelinhas</strong> · Projeto acadêmico do IFRN</span><span>Área do professor</span></footer>
-</div></div>
-<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
-<script>
-const csrfToken={{ csrf_token()|tojson }};let questionCount=0;let articleQuill;
-const $=(s,r=document)=>r.querySelector(s);const $$=(s,r=document)=>[...r.querySelectorAll(s)];
-function showView(name){$$('.teacher-view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));$$('.teacher-nav button').forEach(b=>b.classList.toggle('selected',b.dataset.view===name));if(name==='novo-artigo'&&!articleQuill){articleQuill=new Quill('#articleEditor',{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{header:[1,2,3,false]}],[{list:'ordered'},{list:'bullet'}],['link','image'],['clean']]}})}}
-$$('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
-async function api(url,body){let method=body&&body._method?body._method:'POST';let payload={...(body||{})};delete payload._method;let options={method,headers:{'X-CSRFToken':csrfToken}};if(method!=='DELETE'){options.headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}let r=await fetch(url,options);let d=await r.json();if(!r.ok)throw Error(d.error||'Não foi possível concluir.');return d}
-function addQuestion(q={}){questionCount++;let n=questionCount,el=document.createElement('section');el.className='teacher-question';el.dataset.question='';el.dataset.questionId=q.id||'';el.innerHTML=`<div class="teacher-question-head"><strong>Questão ${n}</strong><button type="button" class="teacher-link remove-question">Remover</button></div><label>Enunciado</label><div class="question-rich" id="questionEditor${n}"></div><div class="teacher-options">${['A','B','C','D'].map((l,i)=>`<label>Alternativa ${l}<input class="option-text" data-letter="${l}" data-alternative-id="${(q.alternativas||[])[i]?.id||''}" value="${(q.alternativas||[])[i]?.texto||''}" required></label>`).join('')}</div><label>Alternativa correta<select class="correct-option"><option value="">Selecione</option>${['A','B','C','D'].map(l=>`<option ${q.alternativas?.[l.charCodeAt(0)-65]?.correta?'selected':''} value="${l}">${l}</option>`).join('')}</select></label>`;$('#questionsContainer').append(el);let editor=new Quill('#questionEditor'+n,{theme:'snow',modules:{toolbar:[['bold','italic','underline'],[{header:[1,2,3,false]}],[{list:'ordered'},{list:'bullet'}],['link','image']]}});editor.root.innerHTML=q.enunciado||'';el._editor=editor;el.querySelector('.remove-question').onclick=()=>{if(q.id&&!confirm('Remover esta questão? Ao salvar a atividade, as respostas registradas para ela também serão excluídas. Se cancelar a edição, a questão continuará salva.'))return;el.remove();renumber()}}
-function renumber(){$$('.teacher-question').forEach((e,i)=>e.querySelector('.teacher-question-head strong').textContent='Questão '+(i+1))}
-$('#addQuestion').onclick=()=>addQuestion();$('#cancelEdit').onclick=()=>{ $('#activityForm').reset();$('#activityId').value='';$('#questionsContainer').innerHTML='';questionCount=0;$('#activityHeading').textContent='Criar atividade';showView('atividades')};
-$('#activityForm').onsubmit=async e=>{e.preventDefault();let qs=$$('.teacher-question').map(el=>{let correct=el.querySelector('.correct-option').value;return {id:el.dataset.questionId||null,enunciado:el._editor.root.innerHTML,alternativas:$$('.option-text',el).map(x=>({id:x.dataset.alternativeId||null,texto:x.value,correta:x.dataset.letter===correct}))}});try{await api('/api/professor/atividades',{id:$('#activityId').value||null,titulo:$('#activityTitle').value,status:$('#activityStatus').value,descricao:$('#activityDescription').value,questoes:qs});location.reload()}catch(err){alert(err.message)}};
-$$('[data-delete-activity]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir esta atividade? Todas as questões, tentativas e respostas dos alunos vinculadas a ela também serão apagadas. Esta ação não pode ser desfeita.'))return;try{await api('/api/professor/atividades/'+b.dataset.deleteActivity,{_method:'DELETE'});location.reload()}catch(err){alert(err.message)}});
-$$('[data-edit]').forEach(b=>b.onclick=async()=>{let d=await (await fetch('/api/professor/atividades/'+b.dataset.edit)).json();$('#activityId').value=d.id;$('#activityTitle').value=d.titulo;$('#activityStatus').value=d.status;$('#activityDescription').value=d.descricao||'';$('#questionsContainer').innerHTML='';questionCount=0;d.questoes.forEach(q=>addQuestion(q));$('#activityHeading').textContent='Editar atividade';showView('nova-atividade')});
-$('#createModule').onclick=async()=>{try{let d=await api('/api/professor/modulos',{nome:$('#newModuleName').value});let o=new Option(d.nome,d.id,true,true);$('#articleModule').add(o);$('#newModuleName').value=''}catch(e){alert(e.message)}};
-function resetArticleForm(){ $('#articleForm').reset();$('#articleId').value='';if(articleQuill)articleQuill.setContents([]);$('#articleHeading').textContent='Criar novo artigo';$('#saveArticleButton').textContent='Salvar artigo';}
-$('#cancelArticleEdit').onclick=()=>{resetArticleForm();showView('artigos')};
-$('#articleForm').onsubmit=async e=>{e.preventDefault();let id=$('#articleId').value;let payload={titulo:$('#articleTitle').value,modulo_id:$('#articleModule').value,status:$('#articleStatus').value,conteudo:articleQuill.root.innerHTML};try{if(id){await api('/api/professor/artigos/'+id,{...payload,_method:'PUT'})}else{await api('/api/professor/artigos',payload)}location.reload()}catch(err){alert(err.message)}};
-$$('[data-edit-article]').forEach(b=>b.onclick=async()=>{try{let response=await fetch('/api/professor/artigos/'+b.dataset.editArticle);let data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível carregar o artigo.');if(!articleQuill){showView('novo-artigo')}$('#articleId').value=data.id;$('#articleTitle').value=data.titulo;$('#articleModule').value=data.modulo_id||'';$('#articleStatus').value=data.status;articleQuill.root.innerHTML=data.conteudo||'';$('#articleHeading').textContent='Editar artigo';$('#saveArticleButton').textContent='Salvar alterações';showView('novo-artigo')}catch(err){alert(err.message)}});
 
-$$('[data-delete-article]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este artigo permanentemente? O artigo deixará de aparecer para os alunos. Esta ação não pode ser desfeita.'))return;try{await api('/api/professor/artigos/'+b.dataset.deleteArticle,{_method:'DELETE'});location.reload()}catch(err){alert(err.message)}});
-$$('[data-performance]').forEach(b=>b.onclick=async()=>{let d=await (await fetch('/api/professor/desempenho/'+b.dataset.performance)).json();let box=$('#performanceDetail');box.hidden=false;box.innerHTML=`<h3>${d.titulo}</h3><div class="teacher-stats"><article><span>Alunos participantes</span><strong>${d.alunos}</strong></article><article><span>Respostas</span><strong>${d.respostas}</strong></article><article><span>Acertos gerais</span><strong>${d.acerto}%</strong></article></div>`+d.questoes.map(q=>`<div class="teacher-list-row"><div><strong>Questão ${q.ordem}</strong><small>${q.respondidas} respostas · ${q.alunos_acertaram} alunos acertaram</small></div><span>${q.acerto}% acertos / ${q.erro}% erros</span></div>`).join('')});
-if(!$('#questionsContainer').children.length)addQuestion();
+{% block titulo %}Área do professor | Entrelinhas{% endblock %}
+
+{% block estilos %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/aluno.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/professor.css') }}">
+  <!-- CSS do Quill (tema snow: barra de ferramentas em cima do editor) -->
+  <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+{% endblock %}
+
+<!-- Remove faixa superior, cabeçalho e rodapé padrão do base.html -->
+{% block faixa_superior %}{% endblock %}
+{% block cabecalho %}{% endblock %}
+{% block rodape %}{% endblock %}
+
+{% block pagina %}
+<div class="student-page teacher-page">
+  <div class="student-wrap">
+
+    <!-- Aviso exibido apenas quando o modo de demonstração em desenvolvimento está ativo -->
+    {% if modo_teste %}
+      <div style="padding:12px 16px;margin:12px 0;background:#fff4d6;border:1px solid #e7c66a;border-radius:10px;color:#684b00">
+        Modo de teste: você está visualizando a área do professor com uma conta demonstrativa.
+        <a href="{{ url_for('encerrar_teste_professor') }}" style="font-weight:700;text-decoration:underline">
+          Voltar à minha conta de aluno
+        </a>
+      </div>
+    {% endif %}
+
+    <!-- Barra superior com marca, link de perfil e logout -->
+    <header class="student-topbar">
+      <a class="student-brand" href="{{ url_for('index') }}">
+        <span class="student-brand-mark">En</span>
+        <span class="student-brand-text">
+          <strong>Entrelinhas</strong>
+          <small>Área do professor</small>
+        </span>
+      </a>
+      <div class="student-top-actions">
+        <a class="teacher-profile-link" href="#perfil" data-view="perfil">Meu perfil</a>
+        <a class="student-logout" href="{{ url_for('logout') }}">Sair</a>
+      </div>
+    </header>
+
+    <!-- Banner de boas-vindas com saudação baseada na hora e foto do SUAP -->
+    <section class="student-welcome">
+      <div class="welcome-content">
+        <span class="student-kicker">
+          {% if hora < 12 %}Bom dia{% elif hora < 18 %}Boa tarde{% else %}Boa noite{% endif %}, professor(a)
+        </span>
+        <h1>Olá, {{ nome_professor or 'professor(a)' }}!</h1>
+        <p>Organize suas atividades, acompanhe a aprendizagem da turma e compartilhe novos conteúdos.</p>
+      </div>
+      <div class="teacher-welcome-photo">
+        {% if foto_url %}
+          <img src="{{ foto_url }}" alt="Foto do professor">
+        {% else %}
+          <span>{{ (nome_professor or 'P')[:1]|upper }}</span>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Menu de abas (trocadas via JavaScript usando data-view) -->
+    <nav class="teacher-nav">
+      <button class="selected" data-view="inicio">Visão geral</button>
+      <button data-view="atividades">Minhas atividades</button>
+      <button data-view="desempenho">Desempenho por questões</button>
+      <button data-view="artigos">Meus artigos</button>
+      <button data-view="perfil">Meu perfil</button>
+    </nav>
+
+    <main class="teacher-content">
+
+      <!-- ================= ABA 1: VISÃO GERAL ================= -->
+      <section class="teacher-view active" id="view-inicio">
+        <div class="student-section-heading">
+          <div>
+            <h2>Seu espaço de ensino</h2>
+            <p>Um resumo direto do que está acontecendo.</p>
+          </div>
+          <button class="teacher-primary" data-view="nova-atividade">Criar atividade</button>
+        </div>
+
+        <!-- Cards de estatísticas rápidas -->
+        <div class="teacher-stats">
+          <article>
+            <span>Atividades criadas</span>
+            <strong>{{ atividades|length }}</strong>
+          </article>
+          <article>
+            <span>Atividades publicadas</span>
+            <strong>{{ atividades|selectattr('status.value','equalto','publicada')|list|length }}</strong>
+          </article>
+          <article>
+            <span>Artigos publicados</span>
+            <strong>{{ artigos|selectattr('status.value','equalto','publicado')|list|length }}</strong>
+          </article>
+        </div>
+
+        <!-- Lista das 5 atividades mais recentes -->
+        <div class="teacher-panel">
+          <h3>Atividades recentes</h3>
+          {% for a in atividades[:5] %}
+            <div class="teacher-list-row">
+              <div>
+                <strong>{{ a.titulo }}</strong>
+                <small>{{ a.questoes|length }} questão(ões)</small>
+              </div>
+              <span class="teacher-status">{{ 'Publicada' if a.status.value == 'publicada' else 'Rascunho' }}</span>
+              <button class="teacher-link" data-edit="{{ a.id }}">Editar</button>
+              <button class="teacher-link teacher-delete" data-delete-activity="{{ a.id }}">Excluir</button>
+            </div>
+          {% else %}
+            <p class="teacher-empty">Você ainda não criou atividades.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- ================= ABA 2: MINHAS ATIVIDADES ================= -->
+      <section class="teacher-view" id="view-atividades">
+        <div class="student-section-heading">
+          <div>
+            <h2>Minhas atividades</h2>
+            <p>Edite uma atividade existente ou crie uma nova.</p>
+          </div>
+          <button class="teacher-primary" data-view="nova-atividade">Criar atividade</button>
+        </div>
+
+        <div class="teacher-card-grid">
+          {% for a in atividades %}
+            <article class="teacher-card">
+              <span class="teacher-status">{{ 'Publicada' if a.status.value == 'publicada' else 'Rascunho' }}</span>
+              <h3>{{ a.titulo }}</h3>
+              <p>{{ a.questoes|length }} questão(ões)</p>
+              <small>Por {{ nome_professor or 'Professor(a)' }}</small>
+              <div class="teacher-card-actions">
+                <button class="teacher-link" data-edit="{{ a.id }}">Editar atividade</button>
+                <button class="teacher-link teacher-delete" data-delete-activity="{{ a.id }}">Excluir atividade</button>
+              </div>
+            </article>
+          {% else %}
+            <p class="teacher-empty">Nenhuma atividade cadastrada.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- ================= ABA 3: CRIAR / EDITAR ATIVIDADE ================= -->
+      <section class="teacher-view" id="view-nova-atividade">
+        <div class="student-section-heading">
+          <div>
+            <h2 id="activityHeading">Criar atividade</h2>
+            <p>Escreva o enunciado e adicione quantas questões forem necessárias.</p>
+          </div>
+        </div>
+
+        <form id="activityForm" class="teacher-panel">
+          <!-- Campo oculto: vazio = criar nova | preenchido = editar existente -->
+          <input type="hidden" id="activityId">
+
+          <label>
+            Título da atividade
+            <input id="activityTitle" required maxlength="150">
+          </label>
+
+          <label>
+            Situação
+            <select id="activityStatus">
+              <option value="rascunho">Salvar como rascunho</option>
+              <option value="publicada">Publicar atividade</option>
+            </select>
+          </label>
+
+          <label>
+            Orientações
+            <textarea id="activityDescription" rows="2"></textarea>
+          </label>
+
+          <!-- Onde o JavaScript injeta cada questão com seu próprio editor Quill -->
+          <div id="questionsContainer"></div>
+
+          <button type="button" class="teacher-secondary" id="addQuestion">+ Adicionar questão</button>
+
+          <div class="teacher-form-actions">
+            <button class="teacher-primary" type="submit">Salvar atividade</button>
+            <button class="teacher-secondary" type="button" id="cancelEdit">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================= ABA 4: DESEMPENHO POR QUESTÕES ================= -->
+      <section class="teacher-view" id="view-desempenho">
+        <div class="student-section-heading">
+          <div>
+            <h2>Desempenho por questões</h2>
+            <p>Selecione uma atividade para consultar os resultados registrados.</p>
+          </div>
+        </div>
+
+        <div class="teacher-card-grid" id="performanceActivities">
+          {% for a in atividades if a.status.value == 'publicada' %}
+            <button class="teacher-card performance-choice" data-performance="{{ a.id }}">
+              <strong>{{ a.titulo }}</strong>
+              <small>{{ a.questoes|length }} questão(ões)</small>
+              <span>Ver desempenho →</span>
+            </button>
+          {% else %}
+            <p class="teacher-empty">Publique uma atividade para acompanhar seu desempenho.</p>
+          {% endfor %}
+        </div>
+
+        <!-- Preenchido via fetch quando o professor escolhe uma atividade -->
+        <div id="performanceDetail" class="teacher-panel" hidden></div>
+      </section>
+
+      <!-- ================= ABA 5: MEUS ARTIGOS ================= -->
+      <section class="teacher-view" id="view-artigos">
+        <div class="student-section-heading">
+          <div>
+            <h2>Meus artigos</h2>
+            <p>Organize seus textos em módulos de aprendizagem.</p>
+          </div>
+          <button class="teacher-primary" data-view="novo-artigo">Criar novo artigo</button>
+        </div>
+
+        <!-- Resumo de artigos publicados/rascunhos + atalho para criar -->
+        <div class="teacher-card-grid">
+          <article class="teacher-card">
+            <h3>Artigos publicados</h3>
+            <strong>{{ artigos|selectattr('status.value','equalto','publicado')|list|length }}</strong>
+          </article>
+          <article class="teacher-card">
+            <h3>Meus rascunhos</h3>
+            <strong>{{ artigos|selectattr('status.value','equalto','rascunho')|list|length }}</strong>
+          </article>
+          <article class="teacher-card" role="button" tabindex="0" data-view="novo-artigo">
+            <h3>＋ Criar novo artigo</h3>
+            <p>Escreva e escolha o módulo de publicação.</p>
+          </article>
+        </div>
+
+        <!-- Listagem dos artigos do professor -->
+        <div class="teacher-card-grid">
+          {% for art in artigos %}
+            <article class="teacher-card">
+              <span class="teacher-status">{{ 'Publicado' if art.status.value == 'publicado' else 'Rascunho' }}</span>
+              <h3>{{ art.titulo }}</h3>
+              <small>{{ art.modulo.nome if art.modulo else 'Sem módulo' }}</small>
+              <div class="teacher-card-actions">
+                <button type="button" class="teacher-link" data-edit-article="{{ art.id }}">Editar artigo</button>
+                <button type="button" class="teacher-link teacher-delete" data-delete-article="{{ art.id }}">Excluir artigo</button>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- ================= ABA 6: CRIAR / EDITAR ARTIGO ================= -->
+      <section class="teacher-view" id="view-novo-artigo">
+        <h2 id="articleHeading">Criar novo artigo</h2>
+
+        <form class="teacher-panel" id="articleForm">
+          <!-- Campo oculto: vazio = novo artigo | preenchido = edição -->
+          <input type="hidden" id="articleId">
+
+          <label>
+            Título
+            <input id="articleTitle" required>
+          </label>
+
+          <label>
+            Módulo
+            <select id="articleModule">
+              <option value="">Selecione um módulo</option>
+              {% for m in modulos %}
+                <option value="{{ m.id }}">{{ m.nome }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <!-- Criação rápida de módulo sem sair da tela -->
+          <div class="teacher-inline">
+            <input id="newModuleName" placeholder="Nome de um novo módulo">
+            <button class="teacher-secondary" type="button" id="createModule">Criar módulo</button>
+          </div>
+
+          <label>Conteúdo</label>
+          <!-- Container onde o editor Quill de artigo (articleQuill) será montado -->
+          <div id="articleEditor"></div>
+
+          <label>
+            Situação
+            <select id="articleStatus">
+              <option value="rascunho">Salvar como rascunho</option>
+              <option value="publicado">Publicar artigo</option>
+            </select>
+          </label>
+
+          <div class="teacher-card-actions">
+            <button class="teacher-primary" type="submit" id="saveArticleButton">Salvar artigo</button>
+            <button class="teacher-secondary" type="button" id="cancelArticleEdit">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================= ABA 7: MEU PERFIL ================= -->
+      <section class="teacher-view" id="view-perfil">
+        <h2>Meu perfil</h2>
+        <div class="teacher-panel teacher-profile">
+          <div class="teacher-welcome-photo">
+            {% if foto_url %}
+              <img src="{{ foto_url }}" alt="Foto do SUAP">
+            {% else %}
+              <span>{{ (nome_professor or 'P')[:1]|upper }}</span>
+            {% endif %}
+          </div>
+          <div>
+            <h3>{{ nome_professor or current_user.username }}</h3>
+            <p>Foto e dados obtidos do SUAP quando disponibilizados pela conta.</p>
+            <dl>
+              <dt>Usuário</dt>
+              <dd>{{ current_user.username }}</dd>
+              <dt>E-mail</dt>
+              <dd>{{ current_user.email }}</dd>
+              <dt>Matrícula</dt>
+              <dd>{{ current_user.matricula }}</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="student-footer">
+      <span><strong>Entrelinhas</strong> · Projeto acadêmico do IFRN</span>
+      <span>Área do professor</span>
+    </footer>
+
+  </div>
+</div>
+
+<!-- Biblioteca JavaScript do Quill (versão 1.3.7) -->
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+
+<script>
+  // Token CSRF do Flask para enviar nos cabeçalhos das requisições fetch
+  const csrfToken = {{ csrf_token()|tojson }};
+
+  let questionCount = 0; // Contador para gerar IDs únicos (questionEditor1, questionEditor2...)
+  let articleQuill;      // Instância única do editor Quill para artigos
+
+  // Atalhos para document.querySelector e querySelectorAll
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // Alterna entre as abas da área do professor
+  function showView(name) {
+    $$('.teacher-view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+    $$('.teacher-nav button').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+
+    // Cria o editor Quill do artigo sob demanda (apenas uma vez)
+    if (name === 'novo-artigo' && !articleQuill) {
+      articleQuill = new Quill('#articleEditor', {
+        theme: 'snow',
+        modules: {
+          toolbar: [
+            ['bold', 'italic', 'underline'],
+            [{ header: [1, 2, 3, false] }],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['link', 'image'],
+            ['clean'] // Botão para limpar formatação (exclusivo do editor de artigos)
+          ]
+        }
+      });
+    }
+  }
+
+  // Liga todos os botões/links com data-view à troca de abas
+  $$('[data-view]').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+
+  // Função auxiliar para chamadas fetch (POST, PUT, DELETE) com JSON e CSRF
+  async function api(url, body) {
+    let method = body && body._method ? body._method : 'POST';
+    let payload = { ...(body || {}) };
+    delete payload._method;
+
+    let options = {
+      method,
+      headers: { 'X-CSRFToken': csrfToken }
+    };
+
+    if (method !== 'DELETE') {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(payload);
+    }
+
+    let r = await fetch(url, options);
+    let d = await r.json();
+    if (!r.ok) throw Error(d.error || 'Não foi possível concluir.');
+    return d;
+  }
+
+  // Adiciona uma nova questão (ou carrega uma existente para edição) com seu próprio Quill
+  function addQuestion(q = {}) {
+    questionCount++;
+    let n = questionCount;
+    let el = document.createElement('section');
+    el.className = 'teacher-question';
+    el.dataset.question = '';
+    el.dataset.questionId = q.id || '';
+
+    el.innerHTML = `
+      <div class="teacher-question-head">
+        <strong>Questão ${n}</strong>
+        <button type="button" class="teacher-link remove-question">Remover</button>
+      </div>
+      <label>Enunciado</label>
+      <div class="question-rich" id="questionEditor${n}"></div>
+      <div class="teacher-options">
+        ${['A', 'B', 'C', 'D'].map((l, i) => `
+          <label>
+            Alternativa ${l}
+            <input class="option-text"
+                   data-letter="${l}"
+                   data-alternative-id="${(q.alternativas || [])[i]?.id || ''}"
+                   value="${(q.alternativas || [])[i]?.texto || ''}"
+                   required>
+          </label>
+        `).join('')}
+      </div>
+      <label>
+        Alternativa correta
+        <select class="correct-option">
+          <option value="">Selecione</option>
+          ${['A', 'B', 'C', 'D'].map(l => `
+            <option ${q.alternativas?.[l.charCodeAt(0) - 65]?.correta ? 'selected' : ''} value="${l}">
+              ${l}
+            </option>
+          `).join('')}
+        </select>
+      </label>
+    `;
+
+    $('#questionsContainer').append(el);
+
+    // Instancia o editor Quill exclusivo desta questão
+    let editor = new Quill('#questionEditor' + n, {
+      theme: 'snow',
+      modules: {
+        toolbar: [
+          ['bold', 'italic', 'underline'],
+          [{ header: [1, 2, 3, false] }],
+          [{ list: 'ordered' }, { list: 'bullet' }],
+          ['link', 'image']
+        ]
+      }
+    });
+
+    // Preenche o HTML do enunciado (se estiver editando) e salva a referência no próprio elemento
+    editor.root.innerHTML = q.enunciado || '';
+    el._editor = editor;
+
+    // Botão para remover a questão da tela
+    el.querySelector('.remove-question').onclick = () => {
+      if (q.id && !confirm('Remover esta questão? Ao salvar a atividade, as respostas registradas para ela também serão excluídas. Se cancelar a edição, a questão continuará salva.')) {
+        return;
+      }
+      el.remove();
+      renumber();
+    };
+  }
+
+  // Renumera os títulos "Questão 1, Questão 2..." após remover alguma
+  function renumber() {
+    $$('.teacher-question').forEach((e, i) => {
+      e.querySelector('.teacher-question-head strong').textContent = 'Questão ' + (i + 1);
+    });
+  }
+
+  // Botões de adicionar questão e cancelar edição de atividade
+  $('#addQuestion').onclick = () => addQuestion();
+  $('#cancelEdit').onclick = () => {
+    $('#activityForm').reset();
+    $('#activityId').value = '';
+    $('#questionsContainer').innerHTML = '';
+    questionCount = 0;
+    $('#activityHeading').textContent = 'Criar atividade';
+    showView('atividades');
+  };
+
+  // Envia o formulário de atividade (criação ou edição) via API
+  $('#activityForm').onsubmit = async e => {
+    e.preventDefault();
+    let qs = $$('.teacher-question').map(el => {
+      let correct = el.querySelector('.correct-option').value;
+      return {
+        id: el.dataset.questionId || null,
+        enunciado: el._editor.root.innerHTML, // Extrai o HTML do Quill desta questão
+        alternativas: $$('.option-text', el).map(x => ({
+          id: x.dataset.alternativeId || null,
+          texto: x.value,
+          correta: x.dataset.letter === correct
+        }))
+      };
+    });
+
+    try {
+      await api('/api/professor/atividades', {
+        id: $('#activityId').value || null,
+        titulo: $('#activityTitle').value,
+        status: $('#activityStatus').value,
+        descricao: $('#activityDescription').value,
+        questoes: qs
+      });
+      location.reload();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // Excluir atividade via API (DELETE)
+  $$('[data-delete-activity]').forEach(b => b.onclick = async () => {
+    if (!confirm('Excluir esta atividade? Todas as questões, tentativas e respostas dos alunos vinculadas a ela também serão apagadas. Esta ação não pode ser desfeita.')) {
+      return;
+    }
+    try {
+      await api('/api/professor/atividades/' + b.dataset.deleteActivity, { _method: 'DELETE' });
+      location.reload();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  // Carregar atividade existente do servidor para editar
+  $$('[data-edit]').forEach(b => b.onclick = async () => {
+    let d = await (await fetch('/api/professor/atividades/' + b.dataset.edit)).json();
+    $('#activityId').value = d.id;
+    $('#activityTitle').value = d.titulo;
+    $('#activityStatus').value = d.status;
+    $('#activityDescription').value = d.descricao || '';
+    $('#questionsContainer').innerHTML = '';
+    questionCount = 0;
+    d.questoes.forEach(q => addQuestion(q));
+    $('#activityHeading').textContent = 'Editar atividade';
+    showView('nova-atividade');
+  });
+
+  // Criar novo módulo e já selecioná-lo no <select>
+  $('#createModule').onclick = async () => {
+    try {
+      let d = await api('/api/professor/modulos', { nome: $('#newModuleName').value });
+      let o = new Option(d.nome, d.id, true, true);
+      $('#articleModule').add(o);
+      $('#newModuleName').value = '';
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  // Limpa o formulário de artigo e zera o conteúdo do Quill
+  function resetArticleForm() {
+    $('#articleForm').reset();
+    $('#articleId').value = '';
+    if (articleQuill) articleQuill.setContents([]);
+    $('#articleHeading').textContent = 'Criar novo artigo';
+    $('#saveArticleButton').textContent = 'Salvar artigo';
+  }
+
+  $('#cancelArticleEdit').onclick = () => {
+    resetArticleForm();
+    showView('artigos');
+  };
+
+  // Salvar artigo (POST para novo, PUT para edição) com o HTML do Quill
+  $('#articleForm').onsubmit = async e => {
+    e.preventDefault();
+    let id = $('#articleId').value;
+    let payload = {
+      titulo: $('#articleTitle').value,
+      modulo_id: $('#articleModule').value,
+      status: $('#articleStatus').value,
+      conteudo: articleQuill.root.innerHTML // Extrai o HTML formatado do Quill
+    };
+
+    try {
+      if (id) {
+        await api('/api/professor/artigos/' + id, { ...payload, _method: 'PUT' });
+      } else {
+        await api('/api/professor/artigos', payload);
+      }
+      location.reload();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // Carregar artigo existente do servidor para editar no Quill
+  $$('[data-edit-article]').forEach(b => b.onclick = async () => {
+    try {
+      let response = await fetch('/api/professor/artigos/' + b.dataset.editArticle);
+      let data = await response.json();
+      if (!response.ok) throw Error(data.error || 'Não foi possível carregar o artigo.');
+
+      if (!articleQuill) {
+        showView('novo-artigo');
+      }
+
+      $('#articleId').value = data.id;
+      $('#articleTitle').value = data.titulo;
+      $('#articleModule').value = data.modulo_id || '';
+      $('#articleStatus').value = data.status;
+      articleQuill.root.innerHTML = data.conteudo || '';
+      $('#articleHeading').textContent = 'Editar artigo';
+      $('#saveArticleButton').textContent = 'Salvar alterações';
+      showView('novo-artigo');
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  // Excluir artigo via API (DELETE)
+  $$('[data-delete-article]').forEach(b => b.onclick = async () => {
+    if (!confirm('Excluir este artigo permanentemente? O artigo deixará de aparecer para os alunos. Esta ação não pode ser desfeita.')) {
+      return;
+    }
+    try {
+      await api('/api/professor/artigos/' + b.dataset.deleteArticle, { _method: 'DELETE' });
+      location.reload();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  // Buscar e renderizar estatísticas de desempenho de uma atividade publicada
+  $$('[data-performance]').forEach(b => b.onclick = async () => {
+    let d = await (await fetch('/api/professor/desempenho/' + b.dataset.performance)).json();
+    let box = $('#performanceDetail');
+    box.hidden = false;
+    box.innerHTML = `
+      <h3>${d.titulo}</h3>
+      <div class="teacher-stats">
+        <article><span>Alunos participantes</span><strong>${d.alunos}</strong></article>
+        <article><span>Respostas</span><strong>${d.respostas}</strong></article>
+        <article><span>Acertos gerais</span><strong>${d.acerto}%</strong></article>
+      </div>
+      ${d.questoes.map(q => `
+        <div class="teacher-list-row">
+          <div>
+            <strong>Questão ${q.ordem}</strong>
+            <small>${q.respondidas} respostas · ${q.alunos_acertaram} alunos acertaram</small>
+          </div>
+          <span>${q.acerto}% acertos / ${q.erro}% erros</span>
+        </div>
+      `).join('')}
+    `;
+  });
+
+  // Garante que o formulário de nova atividade comece com ao menos 1 questão
+  if (!$('#questionsContainer').children.length) addQuestion();
 </script>
-{% endblock %}v
+{% endblock %}
