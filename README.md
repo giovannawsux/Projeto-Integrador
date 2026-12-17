@@ -1,119 +1,139 @@
-# Projeto INFO3M
+# Entrelinhas
 
-Aplicação web desenvolvida em Python com Flask, SQLAlchemy, SQLite e MySQL.
+O **Entrelinhas** é uma plataforma web desenvolvida para auxiliar professores e alunos no processo de ensino e aprendizagem da leitura e interpretação textual.
 
-## Tecnologias
+A ideia do projeto é oferecer um espaço onde os professores possam criar atividades, elaborar questões e disponibilizar artigos para os alunos. Já os estudantes podem acessar esses conteúdos, responder às atividades e acompanhar seu progresso.
 
-- Python;
-- Flask;
-- Flask-WTF e WTForms;
-- Flask-SQLAlchemy;
-- SQLAlchemy;
-- MySQL;
-- CSS e JavaScript.
+## Funcionalidades
 
-## Pré-requisitos
+### Para professores
+- Criar, editar e excluir atividades.
+- Adicionar, editar e excluir questões e alternativas.
+- Criar, editar e excluir artigos.
+- Organizar conteúdos por módulos.
+- Publicar artigos ou salvá-los como rascunho.
+- Inserir textos e imagens nos conteúdos.
+- Acompanhar o desempenho dos alunos.
 
-- Python 3.12 ou superior;
-- MySQL Server em execução;
-- banco de dados `2026-info3m` criado no MySQL;
-- usuário do MySQL com permissão para acessar esse banco.
+### Para alunos
+- Acessar atividades e artigos publicados.
+- Responder às questões propostas.
+- Consultar conteúdos organizados por módulos.
+- Acompanhar suas atividades e tentativas.
 
-## Instalação
+## Tecnologias utilizadas
 
-Clone o projeto e entre na pasta:
+O projeto foi desenvolvido utilizando:
 
-```bash
-git clone <url-do-repositorio>
-cd app_flask
+- **Python:** linguagem utilizada no desenvolvimento do backend.
+- **Flask:** framework responsável pela aplicação e suas rotas.
+- **SQLAlchemy:** comunicação entre a aplicação e o banco de dados.
+- **PostgreSQL:** banco de dados utilizado pelo sistema.
+- **Supabase:** plataforma utilizada para hospedar e gerenciar o banco de dados.
+- **HTML, CSS e JavaScript:** construção e funcionamento das interfaces.
+- **Jinja2:** renderização das páginas dinâmicas.
+- **Quill.js:** editor utilizado para criar e formatar artigos e conteúdos.
+- **Flask-Login:** gerenciamento de autenticação e sessões.
+- **Flask-Migrate e Alembic:** gerenciamento das alterações no banco de dados.
+
+## Organização do projeto
+
+O projeto está organizado da seguinte forma:
+
+```text
+Projeto-Integrador/
+│
+├── app/
+│   ├── models/
+│   ├── services/
+│   ├── static/
+│   │   ├── css/
+│   │   ├── docs/
+│   │   └── img/
+│   ├── templates/
+│   ├── __init__.py
+│   └── routes.py
+│
+├── migrations/
+├── config.py
+├── run.py
+├── requirements.txt
+└── README.md
 ```
 
-Crie e ative um ambiente virtual:
+## Como executar o projeto
+
+### 1. Clone o repositório
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Linux/macOS
-# .venv\Scripts\activate       # Windows
+git clone URL_DO_REPOSITORIO
 ```
 
-Instale as dependências declaradas e os drivers usados pela aplicação:
+### 2. Entre na pasta do projeto
+
+```bash
+cd Projeto-Integrador
+```
+
+### 3. Crie um ambiente virtual
+
+Windows:
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+Linux/macOS:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+### 4. Instale as dependências
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Configuração do banco
+### 5. Configure as variáveis de ambiente
 
-Crie o banco de dados:
+Crie um arquivo `.env` na raiz do projeto e informe as credenciais necessárias para a conexão com o banco de dados e os serviços utilizados.
 
-```sql
-CREATE DATABASE `2026-info3m`;
-```
+Não compartilhe esse arquivo nem publique suas credenciais no GitHub.
 
-Por padrão, a aplicação usa:
-
-| Variável | Padrão | Descrição |
-|---|---|---|
-| `DB_USERNAME` | `root` | Usuário do MySQL |
-| `DB_PASSWORD` | `labinfo` | Senha do MySQL |
-
-Para usar outros dados de acesso, exporte as variáveis antes de iniciar a aplicação:
+### 6. Execute a aplicação
 
 ```bash
-export DB_USERNAME=seu_usuario
-export DB_PASSWORD=sua_senha
+flask run
 ```
 
-O nome do banco, host e porta estão definidos em `config.py` como `2026-info3m`, `localhost` e `3306`. Na primeira inicialização, as tabelas são criadas automaticamente pelo SQLAlchemy.
+Depois, acesse o endereço local informado no terminal.
 
-## Executando o projeto
+## Banco de dados
 
-Com o ambiente virtual ativado, execute:
+O Entrelinhas utiliza PostgreSQL, por meio do Supabase.
 
-```bash
-flask run --debug
-```
+Entre as principais tabelas do projeto estão:
 
-Acesse no navegador: `http://127.0.0.1:5000/`.
+- `usuario`
+- `atividade`
+- `questao`
+- `alternativa`
+- `tentativa`
+- `resposta`
+- `artigo`
+- `modulo`
 
-## Estrutura do projeto
+## Sobre o projeto
 
-```text
-app_flask/
-├── app/
-│   ├── forms/       # Formulários WTForms
-│   ├── models/      # Modelos do banco de dados
-│   ├── services/    # Regras de negócio e acesso aos dados
-│   ├── static/      # CSS, JavaScript, imagens e fontes
-│   ├── templates/   # Templates Jinja2
-│   └── routes.py    # Rotas da aplicação
-├── config.py        # Configurações do banco e da aplicação
-├── requirements.txt # Dependências Python
-└── run.py           # Ponto de entrada da aplicação
-```
+O Entrelinhas faz parte de um projeto acadêmico e surgiu da proposta de utilizar a tecnologia para apoiar o ensino da leitura e interpretação textual.
+
+Mais do que disponibilizar atividades, buscamos construir uma ferramenta que facilite o trabalho dos professores e torne o acesso aos conteúdos mais organizado para os alunos.
 
 ## Observações
 
 - Não versione credenciais reais nem o arquivo `.env`.
 - Altere `SECRET_KEY` em `config.py` antes de utilizar a aplicação em produção.
-- O serviço de autenticação atual é apenas uma implementação inicial: o método de login sempre retorna sucesso e ainda não valida a senha no banco.
-- O servidor de desenvolvimento do Flask é adequado para desenvolvimento local, não para produção.
-
-## Solução de Problemas
-
-- **Erro de conexão com o MySQL**: confirme se o serviço e o banco `2026-info3m` estão disponíveis, e se `DB_NAME`, `DB_USERNAME` e `DB_PASSWORD` estão corretos.
-- **Porta 5000 ocupada**: encerre o processo que a utiliza antes de iniciar a aplicação.
-
-## Licença
-
-Este projeto inclui recursos visuais baseados no template [Start Bootstrap SB Admin 2](https://startbootstrap.com/theme/sb-admin-2), cuja licença está disponível em `startbootstrap-sb-admin-2-gh-pages/LICENSE`.
-
-
-## Organização dos templates e estilos
-
-- `app/templates/base.html`: estrutura HTML compartilhada e blocos Jinja para título, estilos, cabeçalho, conteúdo, rodapé e scripts.
-- `app/templates/index.html`, `login.html`, `aluno.html` e `professor.html`: páginas que herdam de `base.html` e substituem os blocos necessários.
-- `app/static/css/base.css`: fonte, cores e regras globais compartilhadas.
-- `app/static/css/index.css`, `login.css`, `aluno.css` e `professor.css`: estilos específicos de cada página. Os arquivos específicos reutilizam as variáveis de cores definidas em `base.css`.
-
 Ao criar uma nova página, prefira usar `{% extends "base.html" %}` e carregar apenas o CSS específico de que ela precisa no bloco `{% block estilos %}`.
