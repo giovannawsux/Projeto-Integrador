@@ -256,18 +256,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <small>
                     Por {{ atividade.professor.username }}
                     · {{ atividade.questoes|length }} questão(ões)
-                    · {{ historico[atividade.id]|length }} tentativa(s)
                 </small>
-
-                {% if historico[atividade.id] %}
-
-                <p class="student-history">
-                    Última tentativa:
-                    {{ historico[atividade.id][-1].pontuacao|round|int }}%
-                    de aproveitamento. Você pode refazer abaixo.
-                </p>
-
-                {% endif %}
 
                 <form
                     class="published-activity-form"
